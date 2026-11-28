@@ -34,5 +34,6 @@ out
 build
 .cache
 .vite
+.turbo
 coverage
 *.tsbuildinfo
