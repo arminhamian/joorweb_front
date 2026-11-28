@@ -2,7 +2,7 @@
 
 Joorweb is an Enterprise-Grade AaaS platform. This document defines how that platform presents itself. It does not choose brand values, and it does not change the frontend architecture.
 
-Color values belong in [colors.md](colors.md). Typography values belong in [typography.md](typography.md). The component catalog belongs in [components.md](components.md). Those files are specialized. This file does not fill them.
+Color values belong in [colors.md](colors.md). Typography values belong in [typography.md](typography.md). The component catalog belongs in [components.md](components.md). Component specifications belong in [component-specs/](component-specs/). Owner decisions OD-1 through OD-8, and the remaining unresolved implementation decisions, belong in [component-specs/unresolved-decisions.md](component-specs/unresolved-decisions.md). The approved token taxonomy, Decisions 01–64 and Decision 65, is [token-taxonomy/approved-decisions.md](token-taxonomy/approved-decisions.md). That file is the token architecture baseline. Part VII of that file stays unresolved. Those files are specialized. This file does not fill them.
 
 The established frontend architecture still holds. Company Website and Storefront render published pages. Builder is the shared editor for the corporate website and for customer storefronts. Puck is the visual editing layer only. It does not own business logic or the canonical Page Schema. Applications do not depend on one another. Shared packages do not depend on applications. There are no circular dependencies.
 
@@ -95,20 +95,19 @@ The panel-login reference palette does not cross these boundaries.
 
 Tokens are the only approved way to express reusable visual decisions. Components do not hardcode one-off colors, sizes, or shadows. Final values are not set in this document. Approved typography values are Established in [typography.md](typography.md). This overview does not repeat them.
 
-Names are semantic. A name describes role, not a raw value and not a legacy screen. The naming shape is `{category}.{role}.{modifier}` when a modifier is needed. The concrete prefix, file format, and the mapping onto Tailwind are unresolved. Tailwind and shadcn are the established styling system. CSS Modules are not a second system.
+Names are semantic and role-based. A name describes a role, not a raw value and not a legacy screen. Decision 03 approves three shapes: `ref.{family}.{scale}`, `{family}.{role}.{variant}`, and `{component}.{property}.{variant}`. The older shape `{category}.{role}.{modifier}` is historical. The full token inventory, the file format, and the mapping onto Tailwind stay unresolved. Tailwind and shadcn are the established styling system. CSS Modules are not a second system. Core and Optional semantic classification stays open.
 
-Categories, and what each one names:
+The token families are exactly these ten: Color, Typography, Spacing, Sizing, Radius, Border, Shadow, Opacity, Motion, and Z-index.
 
-- **Color.** Brand, semantic (information, success, warning, danger), surface, text, and border roles. Values are specified only in [colors.md](colors.md).
-- **Typography.** Family roles, size roles, weight roles, and line-height roles for Persian and English. Font families and the approved type scale are Established. Weights, line heights, letter spacing, and the decisions that remain Open are specified only in [typography.md](typography.md).
-- **Spacing.** A single scale for inset, gap, and stack. No extra one-off steps inside a component.
-- **Sizing.** Control heights, icon slots, and touch targets. Numeric minimums are not chosen here.
-- **Radius.** A short scale from sharp to round. Components pick a role, not an arbitrary radius.
-- **Borders.** Width and style roles tied to color tokens. No separate undocumented border color.
-- **Shadows.** A short scale for resting, raised, and overlay surfaces. Shadows that do not match the scale are not allowed.
-- **Motion.** Duration and easing roles for state change. Decorative motion is not a token consumer. Reduced-motion preferences override visible motion.
-- **Elevation.** Stacking roles, such as base, sticky, dropdown, overlay, and transient notice. Numeric z-index is a value, and it is not set here.
-- **Breakpoints.** Named viewport roles only. Pixel thresholds are not set here. The roles must cover the categories in section 7.
+Semantic color has six families: Text, Surface, Border, Icon, Action, and Feedback. Brand is not a seventh family. Feedback roles are success, warning, error, and info. The historical word danger in [colors.md](colors.md) is not Feedback error and not Action destructive. Historical hexes and `color.brand.navy` stay in that file. They are labeled there as historical and conflicting. They are not deleted.
+
+Semantic spacing roles are inline, stack, inset, layout, and section. This repository has no `spacing.component.md` file. If one is added later, it is an implementation example, not a semantic spacing role.
+
+Elevation is a usage concept, not a family. Older stacking names, including base, sticky, dropdown, overlay, and transient notice, stay as usage. They are not a second family. Numeric z-index is not set here.
+
+Breakpoints are a layout concern, not a family. Pixel values stay open. The device labels in section 7 are not the breakpoint definitions. One shared source is required, and it is not defined in pixels here.
+
+Typography detail stays in [typography.md](typography.md). Suggested numeric scales, including a font weight of 500, are proposals pending validation. 500 is not a final token value. Sizing, radius, border, shadow, opacity, and motion follow the same rule: the family exists, and unvalidated raw values stay unresolved.
 
 Token names do not include an organization name, a tenant name, or a marketing campaign. Organization overrides, when allowed, reassign values. They do not invent a parallel naming scheme.
 
@@ -159,7 +158,7 @@ Layouts are patterns. They are not a new application structure.
 
 ## 7. Responsive Design
 
-Every application supports responsive layout. Required viewport categories are mobile, tablet, laptop, desktop, and large desktop. Pixel widths for those categories are not set here.
+Every application supports responsive layout. Required viewport categories are mobile, tablet, laptop, desktop, and large desktop. Those device labels are not the breakpoint definitions. Breakpoints are semantic and layout-driven, from one shared source. Pixel widths stay open.
 
 Do not design only for desktop. Avoid fixed widths where the layout can flex. Prevent horizontal overflow of the page. Images and media scale. Touch targets on touch devices stay large enough to use. Dialogs and forms remain usable on mobile.
 
@@ -232,6 +231,8 @@ Required state vocabulary:
 - **Read-only.** The value is visible and not editable. Read-only is not disabled. Disabled means the control itself is unavailable.
 
 Not every control uses every state. A static heading has no hover. A control omits a state only when that state cannot occur.
+
+Decision 60 records nine independent semantic states: Hover, Focus, Pressed, Selected, Loading, Disabled, Read-only, Error, and Success. Applicability and coexistence are per component. The list in this section and the list in the engineering rules both stay. This section does not pick a winner and does not declare Pressed and Active to be synonyms. Control or validation Error stays distinct from operation or system Error.
 
 Agent work uses these component states and the additional lifecycle statuses in section 14. A lifecycle status is not a second, conflicting visual language.
 
@@ -370,7 +371,7 @@ The design system is centrally governed. An application team does not change a g
 
 **Contribution.** New shared work enters through the shared capability, not through a copy in one application. Search existing components and tokens first.
 
-**Documentation.** This file is the overview. [colors.md](colors.md), [typography.md](typography.md), and [components.md](components.md) hold the specialized decisions when those decisions exist. Documentation matches what is approved, not what is hoped for. Knowledge files remain Markdown.
+**Documentation.** This file is the overview. [colors.md](colors.md), [typography.md](typography.md), and [components.md](components.md) hold the specialized decisions when those decisions exist. The token baseline is [token-taxonomy/approved-decisions.md](token-taxonomy/approved-decisions.md). Specifications are in [component-specs/](component-specs/). OD-1 through OD-8 are in [component-specs/unresolved-decisions.md](component-specs/unresolved-decisions.md). Documentation matches what is approved, not what is hoped for. Knowledge files remain Markdown.
 
 **Consistency.** A shared component keeps one appearance and one behavior in every application that uses it. Local exceptions do not redefine the global rule.
 
@@ -388,12 +389,12 @@ The design system is centrally governed. An application team does not change a g
 
 These items are unresolved. This document does not choose them.
 
-Font families and the approved type scale are Established in [typography.md](typography.md). They are not open decisions. That file remains the source for the typography decisions that are still Open.
+Persian and English font families are recorded in [typography.md](typography.md). Numeric sizes, line heights, and weights in that file are a historical record pending validation. They are not closed here. 500 remains a proposal, not a final font-weight token.
 
-- Final color values and the illustration style.
-- The icon library.
-- Numeric values for spacing, sizing, radius, border width, shadow, motion, elevation, and breakpoints.
-- The token identifier prefix, file format, and the mapping from tokens onto Tailwind.
+- Final color values and the illustration style. Raw color values stay open. Brand is not a semantic color family.
+- The icon library stays unresolved beyond this constraint: do not add an Icon catalog row, and Lucide React is used only through a Shared UI Icon abstraction.
+- Numeric values for spacing, sizing, radius, border width, shadow, motion, z-index, and breakpoint pixels. Elevation is usage, not a token family. Breakpoints are layout, not a token family.
+- The full token inventory, the file format, and the mapping from tokens onto Tailwind. Decision 03 shapes are approved. They do not close this item. Core and Optional classification stays open. The Form Field implementation import stays open.
 - The default theme mode, and whether light and dark both ship in every application initially.
 - The allowlist of theme properties an organization may override.
 - The white-label mechanism and how a representative brand is applied.

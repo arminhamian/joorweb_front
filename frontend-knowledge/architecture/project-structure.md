@@ -128,7 +128,7 @@ A component is shared because more than one application needs the same responsib
 
 ### 5.2 `packages/design-tokens`
 
-Owns the canonical names and values for visual design tokens after the Design System decisions are approved. It is the single source for shared color, typography, spacing, sizing, radius, border, shadow, motion, and elevation tokens as those categories are finalized.
+Owns the canonical names and values for visual design tokens after the Design System decisions are approved. The approved families are Color, Typography, Spacing, Sizing, Radius, Border, Shadow, Opacity, Motion, and Z-index. Elevation is a usage concept, not a family. Breakpoints are a layout concern, not a family. Pixel breakpoints stay open.
 
 ```text
 packages/design-tokens/

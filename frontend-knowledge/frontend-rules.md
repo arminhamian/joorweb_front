@@ -184,6 +184,8 @@ The design system must define:
 - Transitions
 - Component dimensions
 
+This list is a historical inventory. It is not the token family list. The approved families are Color, Typography, Spacing, Sizing, Radius, Border, Shadow, Opacity, Motion, and Z-index. Elevation is usage, not a family. Breakpoints are a layout concern, not a family. Pixel breakpoints stay open. Brand is not a semantic color family. The CSS sample below is illustrative and historical. Its hexes are not a finalized palette. Decision 25 does not finalize raw color values.
+
 Use design tokens instead of arbitrary hardcoded values.
 
 Example:
@@ -1019,12 +1021,12 @@ AI agents and developers must not independently change global design tokens, sha
 
 Changes to the following require impact assessment:
 
-- Brand colors
+- Brand colors (historical name; Brand is not a semantic color family; raw color values stay open)
 - Typography
 - Spacing scale
 - Border radius
 - Shadows
-- Breakpoints
+- Breakpoints (layout concern, not a token family; pixels stay open)
 - Global component styles
 - Shared layout primitives
 
