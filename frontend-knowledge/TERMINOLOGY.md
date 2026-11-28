@@ -591,7 +591,7 @@ Definition status describes how clearly the documents define a term. Architectur
 
 - **Preferred term:** Viewport category
 - **Other names:** Responsive breakpoint category; device-size category.
-- **Definition:** A category of viewport size used to validate responsive behavior. The rules require responsive behavior but final numeric breakpoint values remain an open design-system decision.
+- **Definition:** A behavior category used to validate responsive layout. Device labels are not the breakpoint definitions. Breakpoints are semantic and layout-driven, from one shared source. Final numeric breakpoint values remain open.
 - **Definition status:** `Partial`
 - **Architecture status:** `Open` for numeric breakpoint values.
 - **Source:** `frontend-rules.md`, section 6; `design-system/design-system.md`, sections 6–7 and 16.

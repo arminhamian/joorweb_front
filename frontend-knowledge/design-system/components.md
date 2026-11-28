@@ -250,7 +250,7 @@ Financial figures use tabular figures where the typeface provides them. That req
 
 **Established.** Tokens are the only approved way to express reusable visual decisions. Components do not hardcode one-off colors, sizes, or shadows. [design-system.md](design-system.md) section 4.
 
-**Established.** The naming shape is `{category}.{role}.{modifier}` when a modifier is needed. Categories include color, typography, spacing, sizing, radius, borders, shadows, motion, elevation, and breakpoints. [design-system.md](design-system.md) section 4.
+**Established.** Decision 03 approves `ref.{family}.{scale}`, `{family}.{role}.{variant}`, and `{component}.{property}.{variant}`. The older shape `{category}.{role}.{modifier}` is historical. The families are Color, Typography, Spacing, Sizing, Radius, Border, Shadow, Opacity, Motion, and Z-index. Elevation is usage, not a family. Breakpoints are a layout concern, not a family. Pixel breakpoints stay open. The full inventory, the file format, and the Tailwind mapping stay unresolved. [design-system.md](design-system.md) section 4 and [token-taxonomy/approved-decisions.md](token-taxonomy/approved-decisions.md).
 
 **Established.** Approved type values that [typography.md](typography.md) marks Established stay Established. Color values that [colors.md](colors.md) marks Established stay Established. Values those files mark Proposed stay Proposed. Values they mark Open stay Open. A component does not promote a Proposed ramp, a Proposed role map, or an Open token name by using it.
 

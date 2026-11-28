@@ -6,9 +6,9 @@ This file owns typography for Joorweb. Application boundaries, Puck, Page Schema
 
 **Established** means a decision already approved. **Proposed** means a recommendation in this file. It is not approved and it is not built. **Open** means a decision is still required. This file does not add Proposed sizes, weights, families, or roles. Unspecified metrics stay Open.
 
-The decisions in sections 1 through 11 are Established where a value or rule is stated. CSS blocks are **illustrative**. They show an approved rule. They are not a shipped stylesheet, not a token file, and not a font path.
+The decisions in sections 1 through 11 were marked Established where a value or rule is stated. Numeric sizes, line heights, and the weights 400, 500, 600, and 700 are a historical record pending numeric validation under Decision 26. They are not deleted. Suggested values 60, 300, and 800 are not added here. A font weight of 500 is a proposal only. It is not the final shared font-weight token for Button and Icon Button. Persian and English compatibility stays pending. CSS blocks are **illustrative**. They are not a shipped stylesheet, not a token file, and not a font path. File format and the Tailwind mapping stay open.
 
-Cross-document synchronization with design-system.md and frontend-architecture.md is complete. Those files recognize the approved typography system and point here for the detail. The type decisions in this file stay Established where a value or rule is stated. This file does not close spacing, radius, shadow, breakpoints, or any other non-type token.
+Cross-document synchronization with design-system.md and frontend-architecture.md is complete. Those files point here for typography detail. Numeric sizes, line heights, and weights remain the historical record described above. They are pending validation and are not a final scale. This file does not close spacing, radius, shadow, breakpoint pixels, or any other non-type token. Breakpoints are not a token family.
 
 ---
 
@@ -323,7 +323,7 @@ Where the self-hosted files live is **Open**, together with token package implem
 
 ## 12. Token naming
 
-design-system.md section 4 sets the naming shape: `{category}.{role}.{modifier}` when a modifier is needed. The typography category covers family, size, weight, and line-height roles for Persian and English. This file uses that shape and does not add a second one.
+Decision 03 approves `ref.{family}.{scale}`, `{family}.{role}.{variant}`, and `{component}.{property}.{variant}`. The older shape `{category}.{role}.{modifier}` is historical. Typography is one of the ten token families. This file does not add a second naming scheme.
 
 Concrete token identifiers, the prefix, the file format, and the mapping onto Tailwind stay **Open**, as design-system.md sections 4 and 16 already say. The illustrative custom properties in frontend-rules.md section 4.1 are not typography tokens. They are an example of token use, and that section already says the values are illustrative.
 

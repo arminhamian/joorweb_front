@@ -6,7 +6,7 @@ This file owns color for Joorweb. Application boundaries, Puck, Page Schema, and
 
 **Established** means a decision already approved. **Proposed** means a recommendation in this file. It is not approved and it is not built. **Open** means a decision is still required. Proposed and Open items stay in those states here.
 
-The five direction colors below are Established. Every derived step, semantic hue, role mapping, and dark-theme value is Proposed. Whether both themes ship, the Tailwind mapping, and token-package implementation stay Open, as the current docs already say.
+The five direction colors below were marked Established in this historical record. That marking conflicts with Decision 25, which does not finalize palettes or raw color values. The hexes, including `color.brand.navy`, are kept and are not a finalized palette. Brand is not a semantic color family. Every derived step, semantic hue, role mapping, and dark-theme value stays Proposed. Whether both themes ship, the Tailwind mapping, Core versus Optional classification, and token-package implementation stay Open.
 
 ---
 
@@ -16,11 +16,11 @@ The selected direction is a calm operating surface: a deep navy for weight, one 
 
 | Role | Hex | Status | Rationale |
 |---|---|---|---|
-| Navy | `#101B35` | Established | Deep brand anchor. It carries inverse bars, the proposed dark canvas, and other large dark areas. It is the weight in the direction. |
-| Primary blue | `#2563EB` | Established | The action color. One saturated blue identifies the primary control and keyboard focus on light surfaces. |
-| Accent cyan | `#06B6D4` | Established | A cooler, brighter hue for short highlights. It is a separate accent, with its own scale. |
-| Light background | `#F1F5F9` | Established | Cool light page canvas, so a white surface can sit above it. |
-| White surface | `#FFFFFF` | Established | Default surface for cards, fields, and dialogs on the light page. |
+| Navy | `#101B35` | Historical, conflicting | Deep brand anchor. It carries inverse bars, the proposed dark canvas, and other large dark areas. It is the weight in the direction. |
+| Primary blue | `#2563EB` | Historical, conflicting | The action color. One saturated blue identifies the primary control and keyboard focus on light surfaces. |
+| Accent cyan | `#06B6D4` | Historical, conflicting | A cooler, brighter hue for short highlights. It is a separate accent, with its own scale. |
+| Light background | `#F1F5F9` | Historical, conflicting | Cool light page canvas, so a white surface can sit above it. |
+| White surface | `#FFFFFF` | Historical, conflicting | Default surface for cards, fields, and dialogs on the light page. |
 
 Measured appearance of the five anchors, in OKLCH (lightness, chroma, hue). These figures describe the approved hexes. They are not extra approved colors.
 
@@ -32,7 +32,7 @@ Measured appearance of the five anchors, in OKLCH (lightness, chroma, hue). Thes
 | `#F1F5F9` | 0.968 | 0.007 | 247.9° |
 | `#FFFFFF` | 1.000 | 0.000 | — |
 
-Navy and primary blue share a hue family (about 2.3° apart). Navy’s chroma is about a quarter of the primary’s, and its lightness sits at the dark end. Primary blue remains the action color. Navy is recorded as its own role, `color.brand.navy`, in section 2.
+Navy and primary blue share a hue family (about 2.3° apart). Navy’s chroma is about a quarter of the primary’s, and its lightness sits at the dark end. Primary blue remains the action color. Navy is recorded as its own role, `color.brand.navy` (historical, conflicting with Decision 25), in section 2.
 
 Accent sits about 48° away from the primary and is visibly separate from it (OKLab ΔE 0.23).
 
@@ -56,7 +56,7 @@ Step 600 is the right anchor because the approved blue’s lightness (0.546) sit
 
 ### Navy
 
-Navy `#101B35` is a separate role, `color.brand.navy`. It is not step 950.
+Navy `#101B35` is a separate role, `color.brand.navy` (historical, conflicting). It is not step 950.
 
 Step 950 is `#112349` (L 0.265, C 0.075, hue 263.2°). Navy is darker (L 0.228), duller (C 0.053), and ΔE 0.043 from that step. Putting navy into the ramp would flatten the last step off the primary chroma curve and would make the dark canvas equal a primary-scale step. Navy stays the deep brand anchor. The primary scale stays the action blue, darkened along its own hue.
 
@@ -121,7 +121,7 @@ This ramp does not use the panel-login page `#F5F6FA`, the panel-login text `#1E
 
 ## 4. Semantic colors
 
-**Proposed.** Success, warning, danger, and info each have their own hue so a status is not painted with the primary button. None of these hexes is taken from the documented panel-login palette. The login palette has no status colors. A match with any undocumented application CSS would be a coincidence. These hexes were checked against the documented login hexes and do not reproduce them.
+**Proposed.** Success, warning, danger, and info each have their own hue so a status is not painted with the primary button. The word danger in this file is historical. It is not Feedback error and not Action destructive. The name and the hexes are not renamed or deleted. None of these hexes is taken from the documented panel-login palette. The login palette has no status colors. A match with any undocumented application CSS would be a coincidence. These hexes were checked against the documented login hexes and do not reproduce them.
 
 Each ramp uses the same OKLCH method as the brand scale, with the listed anchor locked exactly. Relative luminance decreases along each ramp. Steps that no role uses are still listed so the ramp stays ordered. Product UI uses the role tokens in sections 5 and 6, not raw steps.
 
@@ -205,16 +205,16 @@ Step 600 `#256B8F` is ΔE 0.038 from accent step 700 and is not a text or fill r
 
 | Token | Hex | Source | Rationale |
 |---|---|---|---|
-| `color.background.canvas` | `#F1F5F9` | Established | Approved light page. |
-| `color.background.inverse` | `#101B35` | Established | Navy bar or inverse band on a light page. |
-| `color.surface.default` | `#FFFFFF` | Established | Approved white surface. |
-| `color.surface.raised` | `#FFFFFF` | Established | Same fill as the default surface. |
+| `color.background.canvas` | `#F1F5F9` | Historical, conflicting | Approved light page. |
+| `color.background.inverse` | `#101B35` | Historical, conflicting | Navy bar or inverse band on a light page. |
+| `color.surface.default` | `#FFFFFF` | Historical, conflicting | Approved white surface. |
+| `color.surface.raised` | `#FFFFFF` | Historical, conflicting | Same fill as the default surface. |
 | `color.surface.sunken` | `#E3E9EE` | neutral.200 | Inset wells, code, and disabled fills. |
 | `color.surface.selected` | `#E1ECFF` | brand.100 | Selected row. Text on it uses `color.text.primary`. |
 | `color.text.primary` | `#1B2834` | neutral.900 | Body and headings. |
 | `color.text.secondary` | `#5B6875` | neutral.600 | Supporting text. Also the essential border, because both need this darkness. |
 | `color.text.muted` | `#7B8894` | neutral.500 | Large text only. Fails normal text. Section 9. |
-| `color.text.inverse` | `#FFFFFF` | Established | Text on navy. |
+| `color.text.inverse` | `#FFFFFF` | Historical, conflicting | Text on navy. |
 | `color.text.link` | `#1B4EBF` | brand.700 | Link text. Step 600 fails 4.5:1 on sunken and selected surfaces. |
 | `color.text.accent` | `#005D6D` | accent.800 | Short accent labels and icons. Step 700 fails 4.5:1 on sunken and selected surfaces. |
 | `color.text.disabled` | `#A3AEB9` | neutral.400 | Disabled label. Fails 4.5:1. Section 7. |
@@ -229,22 +229,22 @@ Step 600 `#256B8F` is ΔE 0.038 from accent step 700 and is not a text or fill r
 | `color.interactive.primary` | `#2563EB` | Established primary | Resting primary button. |
 | `color.interactive.hover` | `#1B4EBF` | brand.700 | Hover fill. |
 | `color.interactive.active` | `#163E95` | brand.800 | Pressed fill. |
-| `color.interactive.on` | `#FFFFFF` | Established | Label on primary, success, danger, and warning solids in this theme. |
+| `color.interactive.on` | `#FFFFFF` | Historical, conflicting | Label on primary, success, danger, and warning solids in this theme. |
 | `color.disabled.background` | `#E3E9EE` | neutral.200 | Disabled control fill. |
 | `color.disabled.foreground` | `#A3AEB9` | neutral.400 | Disabled control label. |
 | `color.success.subtle` | `#D7F7D7` | success.100 | Success banner background. |
 | `color.success.solid` | `#1B7E2A` | success.600 | Success button. |
-| `color.success.on` | `#FFFFFF` | Established | Label on the success solid. |
+| `color.success.on` | `#FFFFFF` | Historical, conflicting | Label on the success solid. |
 | `color.success.text` | `#0D5118` | success.800 | Same as `color.text.success`. |
 | `color.success.border` | `#0D5118` | success.800 | Success banner edge. |
 | `color.warning.subtle` | `#FFECCF` | warning.100 | Warning banner background. |
 | `color.warning.solid` | `#7C5500` | warning.800 | Warning button. The bright amber fails on white. |
-| `color.warning.on` | `#FFFFFF` | Established | Label on the warning solid. |
+| `color.warning.on` | `#FFFFFF` | Historical, conflicting | Label on the warning solid. |
 | `color.warning.text` | `#7C5500` | warning.800 | Same as `color.text.warning`. |
 | `color.warning.border` | `#7C5500` | warning.800 | Warning banner edge. |
 | `color.danger.subtle` | `#FFE8E5` | danger.100 | Danger banner background. |
 | `color.danger.solid` | `#C04442` | danger.600 | Danger button. |
-| `color.danger.on` | `#FFFFFF` | Established | Label on the danger solid. |
+| `color.danger.on` | `#FFFFFF` | Historical, conflicting | Label on the danger solid. |
 | `color.danger.text` | `#7D2323` | danger.800 | Same as `color.text.danger`. |
 | `color.danger.border` | `#7D2323` | danger.800 | Danger banner edge. |
 | `color.info.subtle` | `#DCF1FF` | info.100 | Info banner background. |
@@ -266,12 +266,12 @@ The dark page is navy `#101B35`. The card `#2C3750` is a small lift along the na
 | Token | Hex | Source | Rationale |
 |---|---|---|---|
 | `color.background.canvas` | `#101B35` | Established navy | Dark page. |
-| `color.background.inverse` | `#F1F5F9` | Established | Light band on a dark page. |
+| `color.background.inverse` | `#F1F5F9` | Historical, conflicting | Light band on a dark page. |
 | `color.surface.default` | `#2C3750` | Proposed | Card. Lifted from navy only as far as accent text still clears 4.5:1. |
 | `color.surface.raised` | `#2C3750` | Proposed | Same fill as the card. |
 | `color.surface.sunken` | `#091127` | Proposed | Inset, darker than the page. |
 | `color.surface.selected` | `#163E95` | brand.800 | Selected fill. Pair with a border; the fill-to-card contrast is 1.22:1 and is not the boundary. |
-| `color.text.primary` | `#F1F5F9` | Established | Primary text. |
+| `color.text.primary` | `#F1F5F9` | Historical, conflicting | Primary text. |
 | `color.text.secondary` | `#CDD5DD` | neutral.300 | Supporting text. Clears 4.5:1 on the card. |
 | `color.text.muted` | `#7B8894` | neutral.500 | Not used for body text. On the card it is under 4.5:1. |
 | `color.text.inverse` | `#101B35` | Established navy | Ink on light fills: primary, success, and danger buttons. |
@@ -284,7 +284,7 @@ The dark page is navy `#101B35`. The card `#2C3750` is a small lift along the na
 | `color.text.info` | `#BCE5FE` | info.200 | Info label and icon. |
 | `color.border.default` | `#5B6875` | neutral.600 | Quiet divider. Fails 3:1 (2.99:1 on the page). |
 | `color.border.strong` | `#A3AEB9` | neutral.400 | Essential edge on the page and the card. |
-| `color.border.focus` | `#F1F5F9` | Established | Focus ring on the surrounding surface. |
+| `color.border.focus` | `#F1F5F9` | Historical, conflicting | Focus ring on the surrounding surface. |
 | `color.border.disabled` | `#5B6875` | neutral.600 | Disabled stroke. Fails 3:1. |
 | `color.interactive.primary` | `#78A6FF` | brand.400 | Resting primary button. Step 600 is 2.30:1 against the card. |
 | `color.interactive.hover` | `#A5C4FF` | brand.300 | Hover fill, lighter than rest. |
@@ -349,7 +349,7 @@ Loading uses the resting control plus a progress indicator. Error uses the dange
 
 ## 8. Design token naming conventions
 
-design-system.md section 4 sets the naming shape: `{category}.{role}.{modifier}` when a modifier is needed. A name describes a role. This file uses that shape and does not add a second one.
+Decision 03 approves `ref.{family}.{scale}`, `{family}.{role}.{variant}`, and `{component}.{property}.{variant}`. The older shape `{category}.{role}.{modifier}` is historical. The role words below, including `brand` and `danger`, are historical names in this file. They are not the six semantic color families, and `danger` is not Feedback error or Action destructive. The full inventory, the file format, and the Tailwind mapping stay unresolved.
 
 The category is `color`. Roles used here:
 
@@ -363,7 +363,7 @@ A numeric modifier (`50`, `100`, … `950`, and `0` for white) is a palette step
 Examples, all Proposed as names:
 
 - `color.brand.primary` → `#2563EB`
-- `color.brand.navy` → `#101B35`
+- `color.brand.navy` → `#101B35` (historical, conflicting; not deleted)
 - `color.brand.600` → `#2563EB` (the palette step)
 - `color.accent.base` → `#06B6D4`
 - `color.text.primary` → theme value from sections 5 and 6
@@ -639,10 +639,12 @@ Shared neutrals, and only these:
 
 ### Established
 
+The color items in this list are historical and conflict with Decision 25. The hexes and `color.brand.navy` are kept. They are not a finalized palette. Brand is not a semantic color family. The word danger is historical. It is not Feedback error and not Action destructive.
+
 - The five direction colors: `#101B35`, `#2563EB`, `#06B6D4`, `#F1F5F9`, `#FFFFFF`.
 - Navy is the deep brand anchor in that direction. It is not the action blue. Step 600 of the primary ramp is the approved `#2563EB`.
 - The panel-login palette in section 11, limited to that login.
-- The token name shape `{category}.{role}.{modifier}` from design-system.md.
+- The older token name shape `{category}.{role}.{modifier}` is historical. Decision 03 shapes are the approved naming. File format and Tailwind mapping stay open.
 - The contrast target is WCAG 2.2 AA. This file does not claim conformance.
 - The system must be able to represent light and dark. That requirement is already in design-system.md.
 
@@ -651,8 +653,8 @@ Shared neutrals, and only these:
 - Brand steps other than the exact `#2563EB` anchor, and the choice of step 600 as the slot.
 - The neutral ramp other than the exact white and `#F1F5F9` anchors.
 - The accent scale, including step 500 as the slot for `#06B6D4`.
-- Success, warning, danger, and info hues and scales.
-- Placing navy in `color.brand.navy` rather than on the primary ramp. Step 950 stays `#112349`.
+- Success, warning, danger, and info hues and scales. The word danger is historical. It is not Feedback error and not Action destructive. The hexes stay.
+- Placing navy in `color.brand.navy` (historical, conflicting) rather than on the primary ramp. Step 950 stays `#112349`.
 - Every light-theme and dark-theme role mapping.
 - The extra role words `accent`, `neutral`, `background`, `interactive`, and `disabled`.
 - Disabled colors and the muted-text limit.
@@ -660,7 +662,7 @@ Shared neutrals, and only these:
 ### Open
 
 - Whether light and dark both ship, and which mode is the default. design-system.md §§12 and 16.
-- Token prefix, file format, and Tailwind mapping. design-system.md §§4 and 16.
+- File format and Tailwind mapping stay open. Decision 03 shapes are approved and do not close this item. design-system.md §§4 and 16.
 - Token package implementation. Architecture names `packages/design-tokens` and leaves format and theme wiring unresolved.
 - Final acceptance of every Proposed value. design-system.md §16 still lists final color values as unresolved.
 - The white-label allowlist and how an organization override is stored. design-system.md §16.

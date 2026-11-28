@@ -152,7 +152,7 @@ A callback does not scatter a raw HTTP call through an unrelated component. Sect
 
 **Established.** Tokens are the only approved way to express reusable visual decisions. A component does not hardcode a one-off color, size, or shadow. [design-system.md](../design-system/design-system.md) section 4.
 
-Do not hardcode color, spacing, size, or typography in place of an approved token. The naming shape `{category}.{role}.{modifier}` is Established. Do not invent a concrete token identifier, a prefix, a file format, or a Tailwind mapping. Those stay Open. [design-system.md](../design-system/design-system.md) sections 4 and 16. [components.md](../design-system/components.md) section 12.
+Do not hardcode color, spacing, size, or typography in place of an approved token. Decision 03 shapes are `ref.{family}.{scale}`, `{family}.{role}.{variant}`, and `{component}.{property}.{variant}`. The older shape `{category}.{role}.{modifier}` is historical. Do not invent a concrete token identifier, a file format, or a Tailwind mapping. Those stay Open. Core and Optional classification stays open. A font weight of 500 is a proposal only, not a final Button or Icon Button token. [design-system.md](../design-system/design-system.md) sections 4 and 16. [components.md](../design-system/components.md) section 12.
 
 Until an approved token exists, the implementation does not invent a private custom property and treat it as the system. A local exception is allowed only when a shared token cannot express the case, and it must not become a private brand. [frontend-rules.md](../frontend-rules.md) section 21.3.
 
