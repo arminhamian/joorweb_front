@@ -286,12 +286,12 @@ A Builder-only editor control is not Shared. A business workflow is not turned i
 | Name | Layer | Scope | Purpose | Status |
 |---|---|---|---|---|
 | Button | Primitive | Shared | Starts or confirms an action. No business meaning. design-system.md §9 names button as a class example. | Proposed |
-| Icon Button | Primitive | Shared | An action shown as an icon. It still has an accessible name. The icon library is Open. | Proposed |
+| Icon Button | Primitive | Shared | An action shown as an icon. It still has an accessible name. Lucide React is the approved library. Apps access icons only through the Shared UI Icon abstraction and must not depend on Lucide directly. | Proposed |
 | Text Input | Primitive | Shared | Accepts a single line of text. design-system.md §9 names text input as a class example. | Proposed |
 | Textarea | Primitive | Shared | Accepts more than one line of text. A form control in the same class as text input. | Proposed |
-| Checkbox | Primitive | Shared | A single boolean choice. design-system.md §9 names checkbox as a class example. | Proposed |
+| Checkbox | Primitive | Shared | Selects or deselects a value or option. It is not interchangeable with Switch. design-system.md §9 names checkbox as a class example. | Proposed |
 | Radio | Primitive | Shared | One option in a single choice. A form control. The group is composition, not a second primitive. | Proposed |
-| Switch | Primitive | Shared | A boolean control with the same job as a checkbox when the product needs that presentation. | Proposed |
+| Switch | Primitive | Shared | An immediate binary setting change. It is not interchangeable with Checkbox. | Proposed |
 | Select | Primitive | Shared | Chooses from a list. Rules §5.2 require dropdowns to behave consistently. | Proposed |
 | Combobox | Composite | Shared | A text control plus a list for a choice the person can type. It does not own the option source. | Proposed |
 | Label | Primitive | Shared | Names a control. Rules §12 require labels for form controls. | Proposed |
