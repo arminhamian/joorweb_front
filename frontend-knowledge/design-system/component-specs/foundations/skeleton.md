@@ -99,3 +99,9 @@ Names are semantic and role-based (Decision 03 and OD-4). The approved shapes ar
 ## 17. Testing requirements
 
 The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Skeleton needs an impact look across Company Website, Admin, Builder, and Storefront. Do not treat the placeholder as a successful result. Catalog status stays Open. Design readiness stays Needs Review. This note does not mark the component Established.
+
+## 18. Current structure
+
+`packages/shared-ui` exports `Skeleton` with no props, because this note defines no props API. It renders an empty placeholder with `aria-busy="true"` and `aria-hidden="true"`. It does not invent the missing content, it does not animate, and it is not success. This is current structure, not an approval.
+
+No semantic token is consumed. The stylesheet reads `--jw-skeleton-background`. A missing variable does not become a color. Reference tokens are not read. Motion tokens are missing, so the placeholder does not move. Status stays Open. Design readiness stays Needs Review.

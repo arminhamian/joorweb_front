@@ -11,7 +11,7 @@ This note follows components.md section 21. It is not an approved implementation
 
 ## 1. Name
 
-Text Input is the catalog display name from components.md section 14. The kebab-case folder name, once implementation is approved, is `text-input`. That name is not permission to create the implementation now. The catalog display name is not a file name, an export name, or a prop name.
+Text Input is the catalog display name from components.md section 14. The kebab-case folder name is `text-input`. A structural implementation exists at `packages/shared-ui/src/components/text-input`. Status stays Proposed. Design readiness stays Needs Review. That implementation is not an approval of the final export name, props, sizes, or tokens. The catalog display name is not by itself a file name, an export name, or a prop name.
 
 ## 2. Purpose
 
@@ -97,3 +97,9 @@ Names are semantic and role-based (Decision 03 and OD-4). The approved shapes ar
 ## 17. Testing requirements
 
 The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Text Input needs an impact look across Company Website, Admin, Builder, and Storefront. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+
+## 18. Current structure
+
+`packages/shared-ui` exports `TextInput`. The current props are required `label`, `value`, and `onChange`, optional `type` (`text` or `tel`, default `text`), optional `id`, optional `help`, `validationMessage`, `operationMessage`, `disabled`, `readOnly`, `loading`, and `name`. The control is a single-line input. `tel` chooses a telephone keypad. The component does not validate a phone pattern. The label is the shared `Label`, tied with `htmlFor` to the input id. A caller-supplied `id` is the same id, so another `Label` can name the field. Without `id`, the field generates one. It does not validate. The caller supplies any message. `validationMessage` sets `aria-invalid`. `operationMessage` is associated as text and does not set `aria-invalid`. `disabled` and `readOnly` are separate native states. `loading` sets `aria-busy` and does not call `onChange`. `dir="auto"` lets the value keep its own direction. These names are the structure in code. They are not an approved final API. No variant and no size are implemented.
+
+No semantic token is consumed. The stylesheet sets `font: inherit` and reads `--jw-text-input-*` custom properties. A missing variable does not become a color. Reference tokens are not read. Hover, focus, and pressed use `:hover`, `:focus-visible`, and `:active`. Read-only and invalid read different properties. The user-agent outline is not removed. Color, size, and border are still unset.

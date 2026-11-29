@@ -302,6 +302,57 @@ A Builder-only editor control is not Shared. A business workflow is not turned i
 | Spinner | Primitive | Shared | Shows that work is in progress. design-system.md §9 names spinner as a class example. Loading is not success. | Proposed |
 | Tooltip | Composite | Shared | Supplementary text. The sources do not require it. It must not replace an accessible name if it is approved later. | Open |
 
+### Group 1 structure
+
+Status in the table above stays Proposed. Nothing here is Established or visually complete. `packages/design-tokens` exports `semanticTokens` as an empty list. These components do not read reference tokens and do not invent semantic names. Paint reads component custom properties such as `--jw-button-background`. Those names are not semantic token ids. A missing variable does not become a color.
+
+| Name | Path | Current props | Variants | States in code | Tokens used | Blocked |
+|---|---|---|---|---|---|---|
+| Button | `packages/shared-ui/src/components/button` | `weight`, optional `intent`, `children`, `type`, `disabled`, `loading`, `onClick`, optional `aria-describedby`. No `href`. | Weights primary, secondary, tertiary. Intent `destructive` is not a weight. The element is a button. | Hover, focus, and pressed are `:hover`, `:focus-visible`, and `:active`. Disabled is native. Loading sets `aria-busy` and ignores activation. It does not set disabled and is not success. | `--jw-button-*` only. No value is set. | Color, size, radius, border, shadow, opacity, motion, and the shared font-weight token. Sizes xs–xl are not applied. A link contract is not decided. |
+| Icon Button | `packages/shared-ui/src/components/icon-button` | `weight`, optional `intent`, required `accessibleName`, required `icon`, optional `children`, `type`, `disabled`, `loading`, `onClick`, optional `aria-describedby` | Same weights and destructive intent as Button. No tooltip prop and no title prop. | Same disabled and loading split. Loading renders `Spinner` instead of `Icon`. `children` is the caller’s graphic. `accessibleName` stays `aria-label` when `Tooltip` adds `aria-describedby`. | `--jw-icon-button-*` only. No value is set. | Color and size. The glyph source stays Open. `lucide-react` is not installed. |
+| Text Input | `packages/shared-ui/src/components/text-input` | `label`, `value`, `onChange`, optional `type` (`text` or `tel`), optional `id`, `help`, `validationMessage`, `operationMessage`, `disabled`, `readOnly`, `loading`, `name` | None. Variants stay Open. | Disabled and read-only are separate. `validationMessage` sets `aria-invalid`. `operationMessage` does not. Loading does not write the value. The label uses `Label` and `htmlFor`. | `--jw-text-input-*` only. No value is set. | Color, size, and border. The field does not run validation itself. `tel` is not a phone pattern. |
+| Switch | `packages/shared-ui/src/components/switch` | `label`, `checked`, `onCheckedChange`, optional `disabled`, `loading` | None. | `role="switch"` and `aria-checked`. Immediate change. Not a checkbox. Controlled only. Loading does not toggle. | `--jw-switch-*` only. No value is set. | Track, thumb, color, and size. The on state is the label plus `aria-checked`. |
+
+`Icon` at `packages/shared-ui/src/components/icon` is the OD-1 wrapper. It is not a catalog row. `Spinner` at `packages/shared-ui/src/components/spinner` exists so Icon Button can use it. It does not animate, because no motion token exists. Its catalog status stays Proposed.
+
+Accessibility in this structure: Button's accessible name is its content. Icon Button's accessible name is `accessibleName`, not a tooltip and not the icon name. Text Input's label, help, validation text, and operation text are associated with the field. Switch's label is the button text, and the setting is `aria-checked`. Keyboard activation uses the native button or text field. The user-agent outline is not removed. No conformance claim.
+
+### Group 2 structure
+
+Status stays Proposed. Prop names stay Open.
+
+| Name | Path | Current props | States in code | Blocked |
+|---|---|---|---|---|
+| Tabs | `packages/shared-ui/src/components/tabs` | `label`, `tabs`, `value`, `onValueChange`, optional `loading`. Each tab has `id`, `label`, `panel`, optional `disabled`. `value` matches the tab id type. | Selected is `aria-selected` and the visible panel. Enter and Space select the focused tab. Disabled is native. Loading sets `aria-busy` and does not change the panel. Reduced motion keeps unselected panels hidden. | Color and size. Arrow-key shortcuts stay unlisted, so they are not added. |
+| Navigation Menu | `packages/shared-ui/src/components/navigation-menu` | `label`, optional `open`, `items` with `href`, `label`, optional `current`, `disabled`, and `onClick`. | Current sets `aria-current="page"` and keeps the link text. Disabled is not a link. `open` sets `data-open`. | Color and size. The component does not own routes. Whether Selected names the current location stays Open. |
+
+### Group 3 structure
+
+Status stays Proposed. Prop names stay Open.
+
+| Name | Path | Current props | States in code | Blocked |
+|---|---|---|---|---|
+| Progress Indicator | `packages/shared-ui/src/components/progress-indicator` | `label` | `role="status"` and the label text. No percentage. It does not take focus and it is not success. | Color and size. A determinate value stays Open. |
+| Section Header | `packages/shared-ui/src/components/section-header` | `title` (heading content), `level`, optional `actions` | The title is composed inside a heading at the caller’s level. Actions keep their own behavior. | Color and size. Page classes, gradients, and motion stay with the caller. |
+
+### Group 4 structure
+
+Proposed rows stay Proposed. Separator, Avatar, Skeleton, and Tooltip stay Open. Prop names stay Open. No new catalog row was added.
+
+| Name | Path | Current props | States in code | Blocked |
+|---|---|---|---|---|
+| Textarea | `packages/shared-ui/src/components/textarea` | `label`, `value`, `onChange`, optional `help`, `validationMessage`, `operationMessage`, `disabled`, `readOnly`, `loading`, `name` | Same disabled, read-only, validation, operation, and loading split. The control is a `textarea`. | Color, size, and how the box grows. No pixel height is set. |
+| Checkbox | `packages/shared-ui/src/components/checkbox` | `label`, `checked`, `onCheckedChange`, optional help and messages, `disabled`, `loading`, `name`, `value` | Native checkbox. Not a switch. Validation sets `aria-invalid`. Loading does not change the choice. | Color and size. Selected is not aliased to the boolean. |
+| Radio | `packages/shared-ui/src/components/radio` | `label`, `name`, `value`, `checked`, `onCheckedChange`, optional `disabled`, `loading` | One native radio. The caller shares `name` to compose the group. | Color and size. There is no second group component. |
+| Select | `packages/shared-ui/src/components/select` | `label`, `value`, `onChange`, `options`, optional messages, `disabled`, `loading`, `name` | Native select. The option label is the choice text. No text search. | Color and size. |
+| Combobox | `packages/shared-ui/src/components/combobox` | `label`, `value`, `onChange`, `options`, optional messages, `disabled`, `loading`, `name` | The text input is first. Options are buttons with `aria-selected`. The list stays in the document. | Color and size. Search Field is not imported. Arrow keys stay unlisted. |
+| Label | `packages/shared-ui/src/components/label` | `htmlFor`, `children` | Names a control. It does not render one. | Color. |
+| Separator | `packages/shared-ui/src/components/separator` | None | An `hr`. No press. | Color. Status stays Open. |
+| Avatar | `packages/shared-ui/src/components/avatar` | `name`, optional `imageSrc` | The caller’s name stays visible. An image uses an empty alt. | Color and size. Status stays Open. |
+| Badge | `packages/shared-ui/src/components/badge` | `children` | Text only. Not a button. | Color and size. |
+| Skeleton | `packages/shared-ui/src/components/skeleton` | None | `aria-busy` and `aria-hidden`. It does not animate and it is not success. | Color and size. Status stays Open. |
+| Tooltip | `packages/shared-ui/src/components/tooltip` | `text`, `children` | The text stays in the document and is `aria-describedby`. It is not the control’s name. | Color and size. Status stays Open. |
+
 ### Forms
 
 | Name | Layer | Scope | Purpose | Status |
@@ -732,12 +783,12 @@ These differences are in the sources. This specification records them. It does n
 
 ### Proposed
 
-- The catalog rows marked Proposed in section 14. They are candidates, not built components.
+- The catalog rows marked Proposed in section 14 stay Proposed. Button, Icon Button, Text Input, Switch, Spinner, Tabs, Navigation Menu, Progress Indicator, Section Header, Textarea, Checkbox, Radio, Select, Combobox, Label, and Badge have structural code in `packages/shared-ui`. That code is not Established and is not visually complete. The other Proposed rows still have no implementation.
 - TanStack Table, Apache ECharts, Lucide, Vitest, React Testing Library, and Playwright, already Proposed in the rules and the architecture. This file does not promote them.
 
 ### Open
 
-- Every catalog row marked Open. Human Handoff keeps Scope Open and Status Open. Section 17 does not resolve it.
+- Every catalog row marked Open. Human Handoff keeps Scope Open and Status Open. Section 17 does not resolve it. Separator, Avatar, Skeleton, and Tooltip have structural code in `packages/shared-ui` and stay Open.
 - Props, variants, sizes, slots, shortcuts, and concrete token identifiers.
 - The items listed in section 23.
 - The source conflicts in section 24.

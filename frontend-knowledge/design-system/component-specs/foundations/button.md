@@ -11,7 +11,7 @@ This note follows components.md section 21. It is not an approved implementation
 
 ## 1. Name
 
-Button is the catalog display name from components.md section 14. The kebab-case folder name, once implementation is approved, is `button`. That name is not permission to create the implementation now. The catalog display name is not a file name, an export name, or a prop name.
+Button is the catalog display name from components.md section 14. The kebab-case folder name is `button`. A structural implementation exists at `packages/shared-ui/src/components/button`. Status stays Proposed. Design readiness stays Needs Review. That implementation is not an approval of the final export name, props, sizes, or tokens. The catalog display name is not by itself a file name, an export name, or a prop name.
 
 ## 2. Purpose
 
@@ -98,3 +98,11 @@ Names are semantic and role-based (Decision 03 and OD-4). The approved shapes ar
 ## 17. Testing requirements
 
 The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Button needs an impact look across Company Website, Admin, Builder, and Storefront. Confirm that loading is not presented as success, and that a destructive confirmation is not collapsed into this primitive. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+
+## 18. Current structure
+
+`packages/shared-ui` exports `Button`. The current props are `weight` (`primary`, `secondary`, or `tertiary`), optional `intent` (`destructive` only), `children`, optional `type` (`button`, `submit`, or `reset`, default `button`), optional `disabled`, optional `loading`, and optional `onClick`. The element is a `button`. There is no `href` and it does not render an anchor. A link stays an anchor. Optional `aria-describedby` is a description. It is not the accessible name and it is not a link. These names are the structure in code. They are not an approved final API. Exact names stay Open / Needs Review.
+
+`disabled` uses the native disabled state and does not submit. `loading` sets `aria-busy` and ignores activation. It does not set `disabled`, and it is not success. No size prop is implemented. Which of xs, sm, md, lg, and xl apply is still Open, and no sizing token exists.
+
+No semantic token is consumed. `semanticTokens` in `packages/design-tokens` is empty, and an unmapped id is not treated as a color. The stylesheet sets `font: inherit` and reads `--jw-button-*` custom properties. A consumer can set those properties. A missing variable does not become a color. Reference tokens are not read. Hover, focus, and pressed use `:hover`, `:focus-visible`, and `:active`. The user-agent outline is not removed. Color, size, radius, border, shadow, opacity, motion, and the shared font-weight token are still unset. The component is not visually complete.
