@@ -11,7 +11,7 @@ This note follows components.md section 21. It is not an approved implementation
 
 ## 1. Name
 
-Switch is the catalog display name from components.md section 14. The kebab-case folder name, once implementation is approved, is `switch`. That name is not permission to create the implementation now. The catalog display name is not a file name, an export name, or a prop name.
+Switch is the catalog display name from components.md section 14. The kebab-case folder name is `switch`. A structural implementation exists at `packages/shared-ui/src/components/switch`. Status stays Proposed. Design readiness stays Needs Review. That implementation is not an approval of the final export name, props, sizes, or tokens. The catalog display name is not by itself a file name, an export name, or a prop name.
 
 ## 2. Purpose
 
@@ -97,3 +97,9 @@ Names are semantic and role-based (Decision 03 and OD-4). The approved shapes ar
 ## 17. Testing requirements
 
 The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Switch needs an impact look across Company Website, Admin, Builder, and Storefront. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+
+## 18. Current structure
+
+`packages/shared-ui` exports `Switch`. The current props are required `label`, `checked`, and `onCheckedChange`, plus optional `disabled` and `loading`. The control is a `button` with `role="switch"` and `aria-checked`. It is not a checkbox. Activation calls `onCheckedChange` immediately with the next boolean. The spec does not define an uncontrolled mode, so none is implemented. Space and Enter activate it because it is a button. `type` is `button`, so it does not submit a form. `loading` sets `aria-busy` and does not change the checked state. These names are the structure in code. They are not an approved final API. Whether Selected names the on state stays Open. No variant and no size are implemented.
+
+No semantic token is consumed. Track, thumb, color, and size are still unset. The on state is `aria-checked` and the visible label, not a color. The stylesheet sets `font: inherit` and reads `--jw-switch-*` custom properties. A missing variable does not become a color. Reference tokens are not read. Hover, focus, and pressed use `:hover`, `:focus-visible`, and `:active`. The user-agent outline is not removed.

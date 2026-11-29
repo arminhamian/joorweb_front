@@ -1,0 +1,125 @@
+body {
+  margin: 0;
+}
+
+.admin-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  color: #222;
+  background: #eceae4;
+  font-family: system-ui, "Segoe UI", Tahoma, sans-serif;
+}
+
+.admin-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid #c8c8c8;
+  background: #fbfbfb;
+}
+
+.admin-product {
+  margin: 0;
+  font-weight: 650;
+}
+
+.admin-controls {
+  margin-inline-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.admin-controls label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-menu,
+.admin-controls select,
+.admin-sidebar a,
+.admin-main a {
+  font: inherit;
+  color: inherit;
+}
+
+.admin-menu {
+  display: none;
+  border: 1px solid #c8c8c8;
+  background: #fbfbfb;
+  padding: 0.35rem 0.7rem;
+}
+
+.admin-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  min-height: 0;
+}
+
+.admin-sidebar {
+  border-inline-end: 1px solid #c8c8c8;
+  background: #f7f6f3;
+  padding: 1rem;
+}
+
+.admin-sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.admin-sidebar a {
+  display: block;
+  padding: 0.4rem 0.5rem;
+  text-decoration: none;
+}
+
+.admin-sidebar a[aria-current="page"] {
+  outline: 2px solid #444;
+  outline-offset: 2px;
+}
+
+.admin-main {
+  padding: 1.5rem;
+}
+
+.admin-main h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
+}
+
+.admin-shell :focus-visible {
+  outline: 2px solid #444;
+  outline-offset: 2px;
+}
+
+@media (max-width: 48rem) {
+  .admin-menu {
+    display: inline-flex;
+  }
+
+  .admin-body {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    display: none;
+  }
+
+  .admin-sidebar[data-open="true"] {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    box-sizing: border-box;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: min(16rem, 80vw);
+    background: #fbfbfb;
+  }
+}

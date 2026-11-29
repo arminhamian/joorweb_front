@@ -1,0 +1,5 @@
+.jw-label {
+  font: inherit;
+  overflow-wrap: anywhere;
+  color: var(--jw-label-foreground);
+}

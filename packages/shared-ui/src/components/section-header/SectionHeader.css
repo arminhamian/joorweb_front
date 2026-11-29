@@ -1,0 +1,25 @@
+/*
+  The title is text. Actions keep their own component behavior.
+*/
+.jw-section-header {
+  font: inherit;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jw-section-header-gap);
+  inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--jw-section-header-foreground);
+}
+
+.jw-section-header h1,
+.jw-section-header h2,
+.jw-section-header h3,
+.jw-section-header h4,
+.jw-section-header h5,
+.jw-section-header h6 {
+  font: inherit;
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}

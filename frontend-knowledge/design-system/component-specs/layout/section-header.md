@@ -94,3 +94,9 @@ Names are semantic and role-based (Decision 03 and OD-4). The approved shapes ar
 ## 17. Testing requirements
 
 The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Section Header needs an impact look across Company Website, Admin, Builder, and Storefront. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+
+## 18. Current structure
+
+`packages/shared-ui` exports `SectionHeader`. The current props are required `title` and `level` (`1` through `6`), plus optional `actions`. `title` is the heading content at that level, so the caller can compose text inside the heading. The component does not add a page class, a gradient, or motion. Actions are the caller’s elements and keep their own behavior. These names are the structure in code. They are not an approved final API. Slot names stay Open. No variant and no size are implemented.
+
+No semantic token is consumed. The stylesheet sets `font: inherit` and reads `--jw-section-header-foreground` and `--jw-section-header-gap`. A missing variable does not become a color. Reference tokens are not read. Status stays Proposed. Design readiness stays Needs Review.

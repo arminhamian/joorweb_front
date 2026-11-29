@@ -11,7 +11,7 @@ This note follows components.md section 21. It is not an approved implementation
 
 ## 1. Name
 
-Icon Button is the catalog display name from components.md section 14. The kebab-case folder name, once implementation is approved, is `icon-button`. That name is not permission to create the implementation now. The catalog display name is not a file name, an export name, or a prop name.
+Icon Button is the catalog display name from components.md section 14. The kebab-case folder name is `icon-button`. A structural implementation exists at `packages/shared-ui/src/components/icon-button`. Status stays Proposed. Design readiness stays Needs Review. That implementation is not an approval of the final export name, props, sizes, or tokens. The catalog display name is not by itself a file name, an export name, or a prop name.
 
 ## 2. Purpose
 
@@ -98,3 +98,11 @@ Names are semantic and role-based (Decision 03 and OD-4). The approved shapes ar
 ## 17. Testing requirements
 
 The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Icon Button needs an impact look across Company Website, Admin, Builder, and Storefront. Check the accessible name without a tooltip, and check that Loading shows Spinner rather than the icon. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+
+## 18. Current structure
+
+`packages/shared-ui` exports `IconButton`. The current props are `weight`, optional `intent` (`destructive`), required `accessibleName`, required `icon` (a name passed to the Icon wrapper), optional `children`, optional `type`, optional `disabled`, optional `loading`, and optional `onClick`. There is no tooltip prop and no title prop. `accessibleName` is `aria-label`. Optional `aria-describedby` is placed on the button so `Tooltip` can describe it. That text is not the accessible name. These names are the structure in code. They are not an approved final API.
+
+While `loading` is set, the icon is not rendered and `Spinner` is rendered instead. `aria-busy` is set. `disabled` is not set for loading. The Icon wrapper does not import Lucide, because `lucide-react` is not a dependency and the glyph source stays Open. The icon name is stored on `data-icon` and is hidden from the accessible name. Optional `children` are the graphic the caller supplies. This package does not draw a library glyph.
+
+No semantic token is consumed. The stylesheet sets `font: inherit` and reads `--jw-icon-button-*` custom properties. A missing variable does not become a color. Reference tokens are not read. Hover, focus, and pressed use `:hover`, `:focus-visible`, and `:active`. The user-agent outline is not removed. Color, size, and the shared font-weight token are still unset. The glyph is still blocked because `lucide-react` is not installed.

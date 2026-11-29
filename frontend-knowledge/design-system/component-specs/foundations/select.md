@@ -97,3 +97,9 @@ Names are semantic and role-based (Decision 03 and OD-4). The approved shapes ar
 ## 17. Testing requirements
 
 The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Select needs an impact look across Company Website, Admin, Builder, and Storefront. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+
+## 18. Current structure
+
+`packages/shared-ui` exports `Select`. The current props are required `label`, `value`, `onChange`, and `options`, plus optional `help`, `validationMessage`, `operationMessage`, `disabled`, `loading`, and `name`. Each option has `value`, `label`, and optional `disabled`. The control is a native `select`. It has no text search. The chosen value is the option text. `validationMessage` sets `aria-invalid`. `operationMessage` does not. These names are the structure in code. They are not an approved final API.
+
+No semantic token is consumed. The stylesheet sets `font: inherit` and reads `--jw-select-*` custom properties. A missing variable does not become a color. Reference tokens are not read. Status stays Proposed. Design readiness stays Needs Review.

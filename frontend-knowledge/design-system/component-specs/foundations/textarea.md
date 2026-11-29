@@ -94,3 +94,9 @@ Names are semantic and role-based (Decision 03 and OD-4). The approved shapes ar
 ## 17. Testing requirements
 
 The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Textarea needs an impact look across Company Website, Admin, Builder, and Storefront. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+
+## 18. Current structure
+
+`packages/shared-ui` exports `Textarea`. The current props match Text Input: required `label`, `value`, and `onChange`, plus optional `help`, `validationMessage`, `operationMessage`, `disabled`, `readOnly`, `loading`, and `name`. The control is a `textarea`, not a single-line input. It does not validate. `validationMessage` sets `aria-invalid`. `operationMessage` does not. `disabled` and `readOnly` stay separate. `loading` sets `aria-busy` and does not call `onChange`. `dir="auto"` is set. No pixel height is set. These names are the structure in code. They are not an approved final API.
+
+No semantic token is consumed. The stylesheet sets `font: inherit` and reads `--jw-textarea-*` custom properties. A missing variable does not become a color. Reference tokens are not read. Status stays Proposed. Design readiness stays Needs Review.

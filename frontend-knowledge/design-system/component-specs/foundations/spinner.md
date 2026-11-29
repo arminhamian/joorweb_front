@@ -11,7 +11,7 @@ This note follows components.md section 21. It is not an approved implementation
 
 ## 1. Name
 
-Spinner is the catalog display name from components.md section 14. The kebab-case folder name, once implementation is approved, is `spinner`. That name is not permission to create the implementation now. The catalog display name is not a file name, an export name, or a prop name.
+Spinner is the catalog display name from components.md section 14. The kebab-case folder name is `spinner`. A structural implementation exists at `packages/shared-ui/src/components/spinner` so Icon Button can replace its icon while loading. Status stays Proposed. Design readiness stays Needs Review. That implementation is not an approval of the final export name, props, sizes, or tokens. The catalog display name is not by itself a file name, an export name, or a prop name.
 
 ## 2. Purpose
 
@@ -98,3 +98,7 @@ Names are semantic and role-based (Decision 03 and OD-4). The approved shapes ar
 ## 17. Testing requirements
 
 The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Spinner needs an impact look across Company Website, Admin, Builder, and Storefront. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+
+## 18. Current structure
+
+`packages/shared-ui` exports `Spinner` because Icon Button must replace its icon with Spinner while loading, and must not draw a second progress mark. The current prop is required `accessibleName`, exposed as `aria-label` on `role="status"`. It does not announce success. The mark is a `1em` ring that uses `currentColor` and turns for `--jw-spinner-duration`, which defaults to `0.8s` when unset. `prefers-reduced-motion: reduce` sets `animation-name: none`. No brand color is assigned. No semantic token is consumed. The stylesheet also reads `--jw-spinner-*` custom properties. A missing color variable does not become a brand color. Reference tokens are not read. Status stays Proposed.

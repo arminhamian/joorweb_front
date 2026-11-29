@@ -1,0 +1,18 @@
+{
+  "name": "@joorweb/design-tokens",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit && node --experimental-strip-types src/theme-checks.ts && node --experimental-strip-types src/registry-checks.ts && node --experimental-strip-types src/build-css.ts",
+    "check:themes": "node --experimental-strip-types src/theme-checks.ts",
+    "check:registry": "node --experimental-strip-types src/registry-checks.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2"
+  }
+}

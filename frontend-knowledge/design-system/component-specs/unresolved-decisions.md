@@ -8,7 +8,7 @@ Nothing in this register promotes a catalog row to Approved or Established. Desi
 
 Do not add an Icon catalog row. Lucide React is used only through a Shared UI Icon abstraction.
 
-Recorded. This is not a new approval of an Icon component. A future catalog row is not approved. The abstraction's props stay unresolved.
+Recorded. This is not a new approval of an Icon component. A future catalog row is not approved. The abstraction's props stay unresolved. The glyph source stays Open. A wrapper exists at `packages/shared-ui/src/components/icon`. It does not import `lucide-react`. That package is not a dependency. Optional `children` can show a graphic the caller supplies. The wrapper does not choose or draw a library glyph. The wrapper's `name` prop is not an approved API. The unresolved choices are a caller-supplied graphic, a drawing set owned by Shared UI, or an external library used only inside the wrapper. None of those choices is selected here. The catalog sentence that names Lucide is not an instruction to install it.
 
 ## OD-2
 
