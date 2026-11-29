@@ -10,6 +10,7 @@
     "lint": "oxlint"
   },
   "dependencies": {
+    "@joorweb/shared-ui": "workspace:*",
     "gsap": "3.12.5",
     "lenis": "1.1.13",
     "next": "16.4.6",

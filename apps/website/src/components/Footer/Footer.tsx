@@ -1,4 +1,5 @@
 import './Footer.css'
+import { Button } from '@joorweb/shared-ui'
 import { useState, type FormEvent } from 'react'
 
 export function Footer() {
@@ -33,7 +34,7 @@ export function Footer() {
           <h5>خبرنامه</h5>
           <form className="phone sm" onSubmit={subscribe}>
             <input placeholder="ایمیل" />
-            <button className="btn neon">{joined ? '✓' : 'عضویت'}</button>
+            <Button weight="primary" type="submit">{joined ? '✓' : 'عضویت'}</Button>
           </form>
         </div>
       </div>

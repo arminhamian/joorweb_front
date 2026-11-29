@@ -243,6 +243,9 @@ importers:
 
   apps/website:
     dependencies:
+      '@joorweb/shared-ui':
+        specifier: workspace:*
+        version: link:../../packages/shared-ui
       gsap:
         specifier: 3.12.5
         version: 3.12.5

@@ -43,9 +43,10 @@ export function LandingPage() {
     if (!ready) return
     let stop = () => {}
     let cancel = false
-    void import('../landing/motion').then(({ startMotion }) => {
+    void import('../landing/motion').then(({ startMotion, stopMotion }) => {
       if (cancel) return
-      stop = startMotion()
+      startMotion()
+      stop = stopMotion
     })
     return () => {
       cancel = true

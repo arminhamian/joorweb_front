@@ -1,4 +1,5 @@
 import './Pricing.css'
+import { Badge, Switch } from '@joorweb/shared-ui'
 import { useEffect, useState } from 'react'
 import { plans } from '../../content/landing-document'
 import { moneyThousands } from '../../landing/format'
@@ -17,15 +18,13 @@ export function Pricing() {
         <h2 className="ttl rv">تعرفه به <span className="grad">اندازهٔ کسب‌وکارت</span></h2>
         <div className="tog rv">
           <span>ماهانه</span>
-          <button id="tog" type="button" className={yearly ? 'on' : undefined} aria-label="تغییر دوره" onClick={() => setYearly((value) => !value)}>
-            <i />
-          </button>
-          <span>سالانه <em>۲ ماه رایگان</em></span>
+          <Switch label="تغییر دوره" checked={yearly} onCheckedChange={setYearly} />
+          <span>سالانه <Badge>۲ ماه رایگان</Badge></span>
         </div>
         <div className="plans j5-plans" id="plans">
           {plans.map((plan) => (
             <div key={plan.name} className={plan.hot ? 'plan tilt hot' : 'plan tilt'}>
-              {plan.hot ? <span className="badge">پیشنهاد ما</span> : null}
+              {plan.hot ? <Badge>پیشنهاد ما</Badge> : null}
               <h4>{plan.name}</h4>
               <small>{plan.desc}</small>
               <div className="price">

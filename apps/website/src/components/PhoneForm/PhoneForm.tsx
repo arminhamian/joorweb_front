@@ -1,4 +1,5 @@
 import './PhoneForm.css'
+import { Button } from '@joorweb/shared-ui'
 import { useRef, useState, type FormEvent } from 'react'
 import { toAsciiDigits } from '../../landing/format'
 
@@ -37,7 +38,7 @@ export function PhoneForm({ button, className = 'phone' }: PhoneFormProps) {
         value={value}
         onChange={(event) => setValue(event.target.value)}
       />
-      <button className="btn neon">{sent ? 'کد ارسال شد ✓' : button}</button>
+      <Button weight="primary" type="submit">{sent ? 'کد ارسال شد ✓' : button}</Button>
     </form>
   )
 }

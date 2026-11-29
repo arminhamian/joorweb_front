@@ -1,4 +1,5 @@
 import './Standards.css'
+import { Badge } from '@joorweb/shared-ui'
 import { useState } from 'react'
 import { cogsLabel, fa } from '../../landing/format'
 
@@ -21,7 +22,7 @@ export function Standards() {
   return (
     <section className="sec j5-std" id="j5-std">
       <div className="wrap">
-        <div className="j5-badges"><span>IFRS</span><span>FIFO</span><span>میانگین موزون</span></div>
+        <div className="j5-badges"><Badge>IFRS</Badge><Badge>FIFO</Badge><Badge>میانگین موزون</Badge></div>
         <h2 className="ttl">حسابداری <span className="grad">استاندارد</span>، نه تقریبی</h2>
         <div className="j5-cogs">
           <div className="j5-lots">

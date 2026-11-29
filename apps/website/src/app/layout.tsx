@@ -1,17 +1,10 @@
 import type { ReactNode } from 'react'
+import { reducedBoot } from '../landing/reduced'
+import { themeBoot } from '../landing/theme'
 import '../styles/iransans.css'
 import '../styles/global.css'
 
-const boot = `(function () {
-  var d = document.documentElement, t = null
-  try { t = localStorage.getItem('jw-theme') } catch (e) {}
-  d.dataset.theme = t || 'dark'
-  var rm = matchMedia('(prefers-reduced-motion: reduce)').matches || location.search.indexOf('static') !== -1
-  if (rm) {
-    document.body.classList.remove('loading')
-    d.classList.add('rm')
-  }
-})()`
+const boot = `(function(){${themeBoot}${reducedBoot}})()`
 
 export const metadata = {
   title: 'جوروب | کل کسب‌وکارت روی یه سیستم',

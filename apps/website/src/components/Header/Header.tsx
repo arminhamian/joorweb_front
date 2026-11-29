@@ -1,6 +1,8 @@
 import './Header.css'
+import { IconButton, NavigationMenu } from '@joorweb/shared-ui'
 import { useEffect, useState } from 'react'
 import { navLinks } from '../../content/landing-document'
+import { currentTheme, toggleTheme } from '../../landing/theme'
 
 export function Header() {
   const [open, setOpen] = useState(false)
@@ -11,21 +13,15 @@ export function Header() {
     const onScroll = () => setScrolled(window.scrollY > 30)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
-    setLight(document.documentElement.dataset.theme === 'light')
+    setLight(currentTheme() === 'light')
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  function toggleTheme() {
-    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'
-    document.documentElement.dataset.theme = next
-    try {
-      localStorage.setItem('jw-theme', next)
-    } catch {
-      /* keep the toggle working when storage is blocked */
-    }
+  function onToggleTheme() {
+    const next = toggleTheme()
     setLight(next === 'light')
-    void import('gsap/ScrollTrigger').then(({ ScrollTrigger }) => {
-      window.setTimeout(() => ScrollTrigger.refresh(), 50)
+    void import('../../landing/motion').then(({ refreshMotion }) => {
+      refreshMotion()
     })
   }
 
@@ -35,20 +31,24 @@ export function Header() {
         <a className="logo" href="#">
           <span className="lm">ج</span>جوروب
         </a>
-        <nav id="nav" className={open ? 'open' : undefined}>
-          {navLinks.map(([href, label]) => (
-            <a key={href} href={href} onClick={() => setOpen(false)}>
-              {label}
-            </a>
-          ))}
-        </nav>
+        <NavigationMenu
+          label="اصلی"
+          open={open}
+          items={navLinks.map(([href, label]) => ({
+            href,
+            label,
+            onClick: () => setOpen(false),
+          }))}
+        />
         <div className="hact">
           <a className="btn glass" href="#ورود" onClick={(event) => event.preventDefault()}>ورود</a>
           <a className="btn neon" href="#cta">شروع رایگان</a>
-          <button className="j5-theme" id="j5theme" type="button" aria-label="تغییر تم" title="تم روشن/تیره" onClick={toggleTheme}>
+          <button className="j5-theme" id="j5theme" type="button" aria-label="تغییر تم" title="تم روشن/تیره" onClick={onToggleTheme}>
             {light ? '🌙' : '☀️'}
           </button>
-          <button id="mb" type="button" aria-label="منو" onClick={() => setOpen((value) => !value)}>☰</button>
+          <IconButton weight="tertiary" accessibleName="منو" icon="menu" onClick={() => setOpen((value) => !value)}>
+            ☰
+          </IconButton>
         </div>
       </div>
     </header>

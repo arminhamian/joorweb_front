@@ -7,6 +7,39 @@ import { bindTilt } from './tilt'
 
 gsap.registerPlugin(ScrollTrigger)
 
+let pageAlive = false
+let stopCurrent: (() => void) | null = null
+let refreshCurrent: (() => void) | null = null
+let themeRefreshTimer = 0
+
+/** Relayout after a theme change. No theme state lives here. */
+export function refreshMotion(): void {
+  const refresh = refreshCurrent
+  if (!refresh) return
+  window.clearTimeout(themeRefreshTimer)
+  themeRefreshTimer = window.setTimeout(() => {
+    if (refreshCurrent !== refresh) return
+    refresh()
+  }, 50)
+}
+
+/** Stops the running session: triggers, ticker, Lenis, and listeners. */
+export function stopMotion(): void {
+  pageAlive = false
+  window.clearTimeout(themeRefreshTimer)
+  const stop = stopCurrent
+  stopCurrent = null
+  stop?.()
+}
+
+/** One entry. A second call replaces the previous session. */
+export function startMotion(): () => void {
+  stopMotion()
+  pageAlive = true
+  stopCurrent = createSession()
+  return stopMotion
+}
+
 function setFlow(progress: number): void {
   const index = Math.min(6, Math.floor(progress * 7))
   document.querySelectorAll('.j5-fs').forEach((scene, sceneIndex) => {
@@ -37,8 +70,35 @@ function revealTimeline(): gsap.core.Timeline {
   return timeline
 }
 
-export function startMotion(): () => void {
+function createSession(): () => void {
+  let disposed = false
   const reduced = isReduced()
+  const cleanups: Array<() => void> = []
+  const timers = new Set<number>()
+
+  const later = (delay: number, fn: () => void) => {
+    const id = window.setTimeout(() => {
+      timers.delete(id)
+      if (disposed) return
+      fn()
+    }, delay)
+    timers.add(id)
+  }
+
+  const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const onPreference = () => {
+    window.setTimeout(() => {
+      if (!pageAlive || disposed) return
+      if (isReduced() === reduced) return
+      startMotion()
+    }, 0)
+  }
+  preference.addEventListener('change', onPreference)
+  cleanups.push(() => preference.removeEventListener('change', onPreference))
+
+  if (reduced) document.documentElement.classList.add('rm')
+  else document.documentElement.classList.remove('rm')
+
   const thread = document.getElementById('u-thread') as SVGSVGElement | null
   const threadBase = document.getElementById('u-tbase')
   const threadLine = document.getElementById('u-tline') as SVGPathElement | null
@@ -74,6 +134,7 @@ export function startMotion(): () => void {
   }
 
   const buildThread = () => {
+    if (disposed) return
     if (!thread || !threadBase || !threadLine || !threadDot) return
     collapseThread()
     const sections = [...document.querySelectorAll('section')].filter(
@@ -109,14 +170,22 @@ export function startMotion(): () => void {
     drawThread()
   }
 
+  const refresh = () => {
+    if (disposed) return
+    if (reduced) buildThread()
+    else ScrollTrigger.refresh()
+  }
+  refreshCurrent = refresh
+
   setFlow(0)
   bindTilt()
   window.addEventListener('scroll', drawThread, { passive: true })
+  cleanups.push(() => window.removeEventListener('scroll', drawThread))
 
   let sizing = false
   let contentTimer = 0
   const contentObserver = new ResizeObserver(() => {
-    if (sizing) return
+    if (disposed || sizing) return
     const footerEl = document.querySelector('footer')
     if (!footerEl || !thread) return
     const footerBottom = Math.round(footerEl.getBoundingClientRect().bottom + window.scrollY)
@@ -124,30 +193,50 @@ export function startMotion(): () => void {
     if (threadHeight > 0 && Math.abs(footerBottom - threadHeight) < 2) return
     window.clearTimeout(contentTimer)
     contentTimer = window.setTimeout(() => {
+      if (disposed) return
       if (reduced) buildThread()
       else ScrollTrigger.refresh()
     }, 80)
   })
   contentObserver.observe(document.documentElement)
+  cleanups.push(() => {
+    window.clearTimeout(contentTimer)
+    contentObserver.disconnect()
+  })
+
+  const images = Array.from(document.images)
+  const onImage = () => refresh()
+  images.forEach((image) => {
+    if (!image.complete) image.addEventListener('load', onImage)
+  })
+  cleanups.push(() => {
+    images.forEach((image) => image.removeEventListener('load', onImage))
+  })
+
+  const fontsReady = document.fonts?.ready
+  if (fontsReady) void fontsReady.then(() => refresh())
+
+  const finish = () => {
+    disposed = true
+    if (refreshCurrent === refresh) refreshCurrent = null
+    timers.forEach((id) => window.clearTimeout(id))
+    timers.clear()
+    cleanups.forEach((fn) => fn())
+  }
 
   if (reduced) {
-    window.addEventListener('resize', buildThread)
-    document.documentElement.classList.add('rm')
+    const onResize = () => buildThread()
+    window.addEventListener('resize', onResize)
+    cleanups.push(() => window.removeEventListener('resize', onResize))
     document.querySelectorAll('.j5-fs').forEach((scene) => scene.classList.add('on'))
     document.querySelectorAll('.j5-g').forEach((panel) => panel.classList.add('on'))
     document.querySelectorAll<SVGPathElement>('#j5beams path').forEach((beam) => {
       beam.style.opacity = '0.7'
     })
-    const timer = window.setTimeout(buildThread, 300)
+    later(300, buildThread)
     window.addEventListener('load', buildThread)
-    return () => {
-      window.clearTimeout(timer)
-      window.clearTimeout(contentTimer)
-      contentObserver.disconnect()
-      window.removeEventListener('load', buildThread)
-      window.removeEventListener('scroll', drawThread)
-      window.removeEventListener('resize', buildThread)
-    }
+    cleanups.push(() => window.removeEventListener('load', buildThread))
+    return finish
   }
 
   const context = gsap.context(() => {
@@ -209,9 +298,9 @@ export function startMotion(): () => void {
       trigger: '#udrop',
       start: 'top 65%',
       once: true,
-      onEnter: () => window.setTimeout(() => requestMigration(), 900),
+      onEnter: () => later(900, () => requestMigration()),
     })
-    ;['.j5-arm', '.j5-badges span', '.j5-cogs', '.u-drop,.u-calc', '.u-wc'].forEach((selector) => {
+    ;['.j5-arm', '.j5-badges .jw-badge', '.j5-cogs', '.u-drop,.u-calc', '.u-wc'].forEach((selector) => {
       const trigger = document.querySelector(selector.split(',')[0] ?? selector)
       gsap.from(selector, {
         y: 50,
@@ -260,7 +349,7 @@ export function startMotion(): () => void {
     collapseThread()
   }
   const onRefresh = () => {
-    if (refreshing) return
+    if (disposed || refreshing) return
     refreshing = true
     sizing = true
     buildThread()
@@ -270,29 +359,37 @@ export function startMotion(): () => void {
   }
   ScrollTrigger.addEventListener('refreshInit', onRefreshInit)
   ScrollTrigger.addEventListener('refresh', onRefresh)
-  const refreshTimer = window.setTimeout(() => ScrollTrigger.refresh(), 200)
-  const onLoad = () => ScrollTrigger.refresh()
-  if (document.readyState === 'complete') onLoad()
-  else window.addEventListener('load', onLoad)
 
-  return () => {
-    window.clearTimeout(refreshTimer)
-    window.clearTimeout(contentTimer)
-    contentObserver.disconnect()
+  const onResize = () => {
+    lenis.resize()
+  }
+  window.addEventListener('resize', onResize)
+
+  later(200, () => ScrollTrigger.refresh())
+  const onLoad = () => refresh()
+  if (document.readyState === 'complete') onLoad()
+  else {
+    window.addEventListener('load', onLoad)
+    cleanups.push(() => window.removeEventListener('load', onLoad))
+  }
+
+  cleanups.push(() => {
     document.removeEventListener('click', onAnchorClick)
-    window.removeEventListener('load', onLoad)
-    window.removeEventListener('scroll', drawThread)
+    window.removeEventListener('resize', onResize)
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit)
     ScrollTrigger.removeEventListener('refresh', onRefresh)
     gsap.ticker.remove(tick)
     lenis.off('scroll', onLenisScroll)
     lenis.destroy()
     context.revert()
+    ScrollTrigger.getAll().forEach((trigger) => trigger.kill())
     collapseThread()
     if (thread) {
       thread.style.height = ''
       thread.removeAttribute('height')
       thread.removeAttribute('width')
     }
-  }
+  })
+
+  return finish
 }

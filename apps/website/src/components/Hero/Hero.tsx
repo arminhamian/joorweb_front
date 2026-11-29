@@ -1,4 +1,5 @@
 import './Hero.css'
+import { IconButton } from '@joorweb/shared-ui'
 import { useEffect, useRef, useState } from 'react'
 import { heroScenes } from '../../content/landing-document'
 import { isReduced } from '../../landing/reduced'
@@ -177,7 +178,9 @@ export function Hero({ active }: { active: boolean }) {
             </div>
             <div className="x-input">
               <span id="xtyping" style={typing ? { color: '#fff' } : undefined}>{typed}</span>
-              <button className="x-mic" id="xmic" type="button" aria-label="حالت صوتی" onClick={toggleVoice}>🎙</button>
+              <IconButton weight="tertiary" accessibleName="حالت صوتی" icon="microphone" onClick={toggleVoice}>
+                🎙
+              </IconButton>
             </div>
           </div>
           <div className="x-acts" id="xacts">
