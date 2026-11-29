@@ -1,0 +1,8 @@
+/*
+  No glyph and no color value. The name is not an accessible name.
+*/
+.jw-icon {
+  font: inherit;
+  color: var(--jw-icon-foreground);
+  background: var(--jw-icon-background);
+}

@@ -1,0 +1,62 @@
+/*
+  Tabs contract. Selected is aria-selected and the visible panel text.
+  No color value is assigned.
+*/
+.jw-tabs {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--jw-tabs-foreground);
+}
+
+.jw-tabs [role="tablist"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jw-tabs-gap);
+}
+
+.jw-tabs-tab {
+  font: inherit;
+  overflow-wrap: anywhere;
+  color: var(--jw-tabs-foreground);
+  background: var(--jw-tabs-background);
+  border-color: var(--jw-tabs-border);
+}
+
+.jw-tabs-tab:hover {
+  background: var(--jw-tabs-hover-background, var(--jw-tabs-background));
+}
+
+.jw-tabs-tab:focus-visible {
+  outline-color: var(--jw-tabs-focus-outline);
+}
+
+.jw-tabs-tab:active {
+  background: var(--jw-tabs-pressed-background, var(--jw-tabs-background));
+}
+
+.jw-tabs-tab[aria-selected="true"] {
+  background: var(--jw-tabs-selected-background, var(--jw-tabs-background));
+}
+
+.jw-tabs-tab:disabled {
+  color: var(--jw-tabs-disabled-foreground, var(--jw-tabs-foreground));
+  background: var(--jw-tabs-disabled-background, var(--jw-tabs-background));
+}
+
+.jw-tabs [role="tablist"][aria-busy="true"] {
+  color: var(--jw-tabs-loading-foreground, var(--jw-tabs-foreground));
+}
+
+.jw-tabs [role="tabpanel"] {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jw-tabs [role="tabpanel"][hidden] {
+    display: none;
+  }
+}

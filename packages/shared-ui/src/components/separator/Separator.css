@@ -1,0 +1,4 @@
+.jw-separator {
+  inline-size: 100%;
+  border-color: var(--jw-separator-border);
+}

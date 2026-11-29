@@ -1,0 +1,19 @@
+.jw-avatar {
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jw-avatar-gap);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--jw-avatar-foreground);
+  background: var(--jw-avatar-background);
+}
+
+.jw-avatar span {
+  overflow-wrap: anywhere;
+}
+
+.jw-avatar img {
+  max-inline-size: 100%;
+  block-size: auto;
+}

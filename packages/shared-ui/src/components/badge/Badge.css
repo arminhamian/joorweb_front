@@ -1,0 +1,9 @@
+.jw-badge {
+  font: inherit;
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  color: var(--jw-badge-foreground);
+  background: var(--jw-badge-background);
+  border-color: var(--jw-badge-border);
+}

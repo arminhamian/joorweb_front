@@ -1,0 +1,47 @@
+/*
+  Current location is the link text plus aria-current. No color value is assigned.
+*/
+.jw-navigation-menu {
+  font: inherit;
+  inline-size: 100%;
+  min-inline-size: 0;
+  color: var(--jw-navigation-menu-foreground);
+}
+
+.jw-navigation-menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jw-navigation-menu-gap);
+  margin: 0;
+  padding: 0;
+}
+
+.jw-navigation-menu a,
+.jw-navigation-menu [aria-disabled="true"] {
+  font: inherit;
+  overflow-wrap: anywhere;
+  color: var(--jw-navigation-menu-foreground);
+  background: var(--jw-navigation-menu-background);
+  border-color: var(--jw-navigation-menu-border);
+}
+
+.jw-navigation-menu a:hover {
+  background: var(--jw-navigation-menu-hover-background, var(--jw-navigation-menu-background));
+}
+
+.jw-navigation-menu a:focus-visible {
+  outline-color: var(--jw-navigation-menu-focus-outline);
+}
+
+.jw-navigation-menu a:active {
+  background: var(--jw-navigation-menu-pressed-background, var(--jw-navigation-menu-background));
+}
+
+.jw-navigation-menu a[aria-current="page"] {
+  background: var(--jw-navigation-menu-current-background, var(--jw-navigation-menu-background));
+}
+
+.jw-navigation-menu [aria-disabled="true"] {
+  color: var(--jw-navigation-menu-disabled-foreground, var(--jw-navigation-menu-foreground));
+  background: var(--jw-navigation-menu-disabled-background, var(--jw-navigation-menu-background));
+}
