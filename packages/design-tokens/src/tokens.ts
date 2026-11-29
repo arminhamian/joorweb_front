@@ -53,36 +53,39 @@ export interface ReferenceColorToken {
   readonly value: (typeof referenceColorTokens)[number]["value"]
 }
 
-/** Decision 35–40 identifiers. Names only; none is assigned a value here. */
-export type SemanticColorName =
-  | "color.text.primary"
-  | "color.text.secondary"
-  | "color.text.tertiary"
-  | "color.text.disabled"
-  | "color.text.inverse"
-  | "color.surface.default"
-  | "color.surface.subtle"
-  | "color.surface.raised"
-  | "color.surface.sunken"
-  | "color.surface.inverse"
-  | "color.border.default"
-  | "color.border.subtle"
-  | "color.border.strong"
-  | "color.border.focus"
-  | "color.border.disabled"
-  | "color.icon.primary"
-  | "color.icon.secondary"
-  | "color.icon.tertiary"
-  | "color.icon.disabled"
-  | "color.icon.inverse"
-  | "color.action.primary"
-  | "color.action.secondary"
-  | "color.action.tertiary"
-  | "color.action.destructive"
-  | "color.feedback.success"
-  | "color.feedback.warning"
-  | "color.feedback.error"
-  | "color.feedback.info"
+/** Decision 35–40 identifiers. Names only; none is assigned a value or a reference mapping here. */
+export const semanticColorIds = [
+  "color.text.primary",
+  "color.text.secondary",
+  "color.text.tertiary",
+  "color.text.disabled",
+  "color.text.inverse",
+  "color.surface.default",
+  "color.surface.subtle",
+  "color.surface.raised",
+  "color.surface.sunken",
+  "color.surface.inverse",
+  "color.border.default",
+  "color.border.subtle",
+  "color.border.strong",
+  "color.border.focus",
+  "color.border.disabled",
+  "color.icon.primary",
+  "color.icon.secondary",
+  "color.icon.tertiary",
+  "color.icon.disabled",
+  "color.icon.inverse",
+  "color.action.primary",
+  "color.action.secondary",
+  "color.action.tertiary",
+  "color.action.destructive",
+  "color.feedback.success",
+  "color.feedback.warning",
+  "color.feedback.error",
+  "color.feedback.info",
+] as const
+
+export type SemanticColorName = (typeof semanticColorIds)[number]
 
 export interface SemanticToken {
   readonly layer: "semantic"

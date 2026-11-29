@@ -11,6 +11,7 @@ export {
   componentTokens,
   designTokens,
   referenceColorTokens,
+  semanticColorIds,
   semanticTokens,
   tokenLayerOrder,
   unresolvedTokenItems,
@@ -33,3 +34,30 @@ export type {
   ReferenceTokenName,
   SemanticTokenName,
 } from "./css-custom-properties.ts"
+export { semanticRegistry, semanticRolesWithoutFinalId } from "./semantic-registry.ts"
+export type { SemanticRegistryRecord, SemanticRoleListing } from "./semantic-registry.ts"
+export {
+  JOORWEB_BASE_THEME_ID,
+  defineTheme,
+  generateThemeCss,
+  joorwebBaseTheme,
+  resolveTheme,
+  themeCatalog,
+  themeErrorReport,
+  validateThemes,
+} from "./theme.ts"
+export type {
+  ResolvedThemeToken,
+  ThemeCatalog,
+  ThemeDefinition,
+  ThemeIssue,
+  ThemeIssueCode,
+  ThemeMapping,
+  ThemeMetadata,
+  ThemeReferenceRecord,
+  ThemeResolution,
+  ThemeSemanticRecord,
+  ThemeValidationReport,
+  ThemeValidationStatus,
+  ThemeValueSource,
+} from "./theme.ts"
