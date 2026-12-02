@@ -5,9 +5,10 @@ import { developmentLoginSetting } from '../../src/login/developmentLoginSetting
 import { productionLoginContexts } from '../../src/login/loginContextRegistry.ts'
 import { resolveLoginContext } from '../../src/login/resolveLoginContext.ts'
 import { platformPanelRoute } from '../../src/login/route.ts'
+import { documentedBaseUrl } from '../../src/api/index.ts'
 import { panelCopy } from '../../src/panel-login/copy.ts'
 import { loginDomain } from '../../src/panel-login/loginDomain.ts'
-import { panelLoginUrl, submitPanelLogin } from '../../src/panel-login/login.ts'
+import { submitPanelLogin } from '../../src/panel-login/login.ts'
 import { fieldProblems, runLoginSubmit } from '../../src/panel-login/loginAttempt.ts'
 import { readPanelSession } from '../../src/panel-login/session.ts'
 
@@ -47,8 +48,49 @@ function recordedFetch(response: Response | (() => Promise<Response> | Response)
   return { calls, fetchImpl }
 }
 
-function okResponse(token = 'platform-token') {
-  return new Response(JSON.stringify({ token, token_type: 'Bearer' }), {
+function loginToken(seed = 'a'): string {
+  return seed.repeat(64).slice(0, 64)
+}
+
+function loginPayload(token = loginToken()) {
+  return {
+    data: {
+      token,
+      token_type: 'Bearer',
+      session: {
+        session_id: 1000,
+        user_id: 103,
+        store_id: 2,
+        entry_area_id: 1,
+        users_stores_id: 103,
+        user_customers_id: null,
+        entry_area_code: 'admin_panel',
+        menu_source: 'database',
+        expires_at: '2026-10-20T09:00:00.000000Z',
+      },
+      areas: [
+        {
+          area_id: 1,
+          area_code: 'admin_panel',
+          area_name: 'پنل ادمین',
+          modules: [],
+          menu_nodes: [],
+          addresses: [
+            {
+              hostname: 'admin.example.com',
+              path_prefix: '/',
+              is_canonical: true,
+              url: 'https://admin.example.com/',
+            },
+          ],
+        },
+      ],
+    },
+  }
+}
+
+function okResponse(token = loginToken()) {
+  return new Response(JSON.stringify(loginPayload(token)), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   })
@@ -65,36 +107,35 @@ test('platform admin sends panel.joorweb.com and ignores the empty store loginDo
   const { calls, fetchImpl } = recordedFetch(okResponse())
   const outcome = await submitPanelLogin(' ada ', ' secret ', context, { fetchImpl })
   assert.equal(outcome.ok, true)
+  if (outcome.ok) assert.equal(outcome.session, 'not-established')
   assert.equal(calls.length, 1)
-  assert.equal(calls[0].url, panelLoginUrl)
+  assert.equal(calls[0].url, `${documentedBaseUrl}/api/v1/auth/login`)
   assert.equal(calls[0].init.method, 'POST')
   const headers = calls[0].init.headers as Record<string, string>
-  assert.equal(headers.Accept, 'application/json')
+  assert.equal(headers.Authorization, undefined)
   assert.equal(headers['Content-Type'], 'application/json')
   const body = bodyOf(calls[0].init)
-  assert.deepEqual(body, { domain: 'panel.joorweb.com', username: 'ada', password: ' secret ' })
+  assert.deepEqual(body, { domain: 'panel.joorweb.com', username: ' ada ', password: ' secret ' })
   assert.notEqual(body.domain, loginDomain)
-  assert.equal(readPanelSession()?.token, 'platform-token')
-  assert.equal(readPanelSession()?.label, 'ada')
+  assert.equal(readPanelSession(), null)
 })
 
-test('the development platform context sends panel.joorweb.com, not localhost', async () => {
-  const context = resolveLoginContext('http://localhost:5173/login', {
+test('the development page sends its own hostname', async () => {
+  const context = resolveLoginContext('http://localhost:5173/login?next=/admin#login', {
     development: developmentLoginSetting,
   })
   assert.equal(context.hostname, 'localhost')
-  assert.equal(context.authDomain, 'panel.joorweb.com')
-  const { calls, fetchImpl } = recordedFetch(okResponse('dev-token'))
+  const { calls, fetchImpl } = recordedFetch(okResponse())
   const outcome = await submitPanelLogin('ada', 'secret', context, { fetchImpl })
   assert.equal(outcome.ok, true)
-  assert.equal(bodyOf(calls[0].init).domain, 'panel.joorweb.com')
+  assert.equal(bodyOf(calls[0].init).domain, 'localhost')
 })
 
 test('store admin sends the registry hostname and never the platform or empty domain', async () => {
   const context = resolveLoginContext('https://shop.example/desk', { registry: storeRegistry })
   assert.equal(context.status, 'success')
   assert.equal(context.authDomain, 'shop.example')
-  const { calls, fetchImpl } = recordedFetch(okResponse('store-token'))
+  const { calls, fetchImpl } = recordedFetch(okResponse())
   const outcome = await submitPanelLogin('ada', 'secret', context, { fetchImpl, registry: storeRegistry })
   assert.equal(outcome.ok, true)
   assert.equal(bodyOf(calls[0].init).domain, 'shop.example')
@@ -144,6 +185,72 @@ test('unknown, invalid, and ambiguous contexts do not fetch', async () => {
     assert.equal(calls.length, 0)
     assert.equal(readPanelSession(), null)
   }
+})
+
+test('the login domain is only the open page hostname', async () => {
+  const shopLogin = [
+    ...productionLoginContexts,
+    { hostname: 'shop.example.com', pathname: '/login', areaCode: 'store_shop' },
+  ]
+  const cases = [
+    {
+      page: 'https://shop.example.com/login',
+      registry: shopLogin,
+      domain: 'shop.example.com',
+    },
+    {
+      page: 'https://shop.example.com/login?next=https://evil.example',
+      registry: shopLogin,
+      domain: 'shop.example.com',
+    },
+    {
+      page: 'https://SHOP.EXAMPLE.COM/login/?next=1#section',
+      registry: shopLogin,
+      domain: 'shop.example.com',
+    },
+    {
+      page: 'https://shop.example/desk?q=1#orders',
+      registry: storeRegistry,
+      domain: 'shop.example',
+    },
+    {
+      page: 'https://panel.joorweb.com/?next=/admin#login',
+      registry: productionLoginContexts,
+      domain: 'panel.joorweb.com',
+    },
+    {
+      page: 'http://localhost:5173/login?next=1',
+      registry: productionLoginContexts,
+      domain: 'localhost',
+      development: developmentLoginSetting,
+    },
+  ]
+  for (const item of cases) {
+    const context = resolveLoginContext(item.page, {
+      registry: item.registry,
+      development: item.development,
+    })
+    const { calls, fetchImpl } = recordedFetch(okResponse())
+    const outcome = await submitPanelLogin('ada', 'secret', context, {
+      fetchImpl,
+      registry: item.registry,
+    })
+    assert.equal(outcome.ok, true, item.page)
+    assert.equal(calls.length, 1, item.page)
+    assert.equal(bodyOf(calls[0].init).domain, item.domain, item.page)
+    assert.equal(bodyOf(calls[0].init).domain.includes('/'), false, item.page)
+    assert.equal(bodyOf(calls[0].init).domain.includes('?'), false, item.page)
+    assert.equal(calls[0].url, `${documentedBaseUrl}/api/v1/auth/login`)
+  }
+})
+
+test('a resolved page with no hostname does not invent one', async () => {
+  const context = resolveLoginContext('https://panel.joorweb.com/')
+  const { calls, fetchImpl } = recordedFetch(okResponse())
+  const outcome = await submitPanelLogin('ada', 'secret', { ...context, hostname: '   ' }, { fetchImpl })
+  assert.equal(outcome.ok, false)
+  if (!outcome.ok) assert.equal(outcome.message, panelCopy.contextBlocked)
+  assert.equal(calls.length, 0)
 })
 
 test('query and hash do not change the platform context or the payload', async () => {
@@ -217,12 +324,12 @@ test('failure and network errors do not write a session and end loading', async 
   assert.equal(failure.kind, 'done')
   if (failure.kind === 'done') {
     assert.equal(failure.outcome.ok, false)
-    if (!failure.outcome.ok) assert.equal(failure.outcome.message, 'رمز نادرست است')
+    if (!failure.outcome.ok) assert.equal(failure.outcome.message, panelCopy.invalidCredentials)
   }
   assert.deepEqual(loading, [true, false])
   assert.equal(readPanelSession(), null)
 
-  const network = recordedFetch(() => Promise.reject(new Error('offline')))
+  const network = recordedFetch(() => Promise.reject(new TypeError('offline')))
   const networkLoading: boolean[] = []
   const thrown = await runLoginSubmit({
     gate: { current: false },
@@ -270,12 +377,12 @@ test('a second submit is blocked while the first is loading, then Enter can subm
   assert.equal(second.kind, 'blocked')
   assert.equal(calls.length, 1)
   assert.ok(release)
-  release(okResponse('once'))
+  release(okResponse(loginToken('b')))
   const finished = await first
   assert.equal(finished.kind, 'done')
   assert.equal(gate.current, false)
 
-  const again = recordedFetch(okResponse('next'))
+  const again = recordedFetch(okResponse(loginToken('c')))
   const entered = await runLoginSubmit({
     gate,
     allowSubmit: true,
@@ -333,4 +440,37 @@ test('Enter submits through an enabled submit button', () => {
   assert.match(unavailable, /<h1>/)
   assert.match(unavailable, /login-unavailable/)
   assert.match(unavailable, /ورود \| نشانی نامعتبر/)
+})
+
+test('a too-long password is rejected before fetch and is not stored or echoed', async () => {
+  const context = resolveLoginContext('https://panel.joorweb.com/')
+  const password = `phrase-${'x'.repeat(1100)}`
+  const { calls, fetchImpl } = recordedFetch(okResponse())
+  const outcome = await submitPanelLogin('Ada', password, context, { fetchImpl })
+  assert.equal(outcome.ok, false)
+  if (!outcome.ok) {
+    assert.equal(outcome.message, panelCopy.contractError)
+    assert.equal(outcome.message.includes(password), false)
+    assert.equal(outcome.message.toLowerCase().includes('phrase'), false)
+  }
+  assert.equal(calls.length, 0)
+  assert.equal(readPanelSession(), null)
+})
+
+test('timeout and abort stay on the login page without a session', async () => {
+  const context = resolveLoginContext('https://panel.joorweb.com/')
+  const timed = recordedFetch(okResponse())
+  const timeout = await submitPanelLogin('Ada', ' secret ', context, { fetchImpl: timed.fetchImpl, timeoutMs: 0 })
+  assert.equal(timeout.ok, false)
+  if (!timeout.ok) assert.equal(timeout.message, panelCopy.timeoutError)
+  assert.equal(timed.calls.length, 0)
+
+  const aborted = recordedFetch(okResponse())
+  const signal = AbortSignal.abort()
+  const cancel = await submitPanelLogin('Ada', ' secret ', context, { fetchImpl: aborted.fetchImpl, signal })
+  assert.equal(cancel.ok, false)
+  if (!cancel.ok) assert.equal(cancel.message, panelCopy.aborted)
+  assert.equal(aborted.calls.length, 0)
+  assert.equal(readPanelSession(), null)
+  assert.equal(platformPanelRoute(), null)
 })

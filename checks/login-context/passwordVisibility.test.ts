@@ -70,14 +70,63 @@ function installFetch() {
   }
 }
 
-async function mount() {
+function loginPayload() {
+  return {
+    data: {
+      token: 'a'.repeat(64),
+      token_type: 'Bearer',
+      session: {
+        session_id: 1000,
+        user_id: 103,
+        store_id: 2,
+        entry_area_id: 1,
+        users_stores_id: 103,
+        user_customers_id: null,
+        entry_area_code: 'platform_panel',
+        menu_source: 'static_platform',
+        expires_at: '2026-10-20T09:00:00.000000Z',
+      },
+      areas: [
+        {
+          area_id: 8,
+          area_code: 'platform_panel',
+          area_name: 'پنل پلتفرم',
+          modules: [],
+          menu_nodes: [],
+          addresses: [
+            {
+              hostname: 'panel.example.com',
+              path_prefix: '/',
+              is_canonical: true,
+              url: 'https://panel.example.com/',
+            },
+          ],
+        },
+      ],
+    },
+  }
+}
+
+async function mount(timeoutMs?: number) {
+  if (root) {
+    await act(async () => {
+      root?.unmount()
+    })
+    root = null
+  }
   installFetch()
   browser.document.body.textContent = ''
   const host = browser.document.createElement('div')
   browser.document.body.append(host)
   root = createRoot(host)
   await act(async () => {
-    root?.render(createElement(PanelPasswordForm, { context: platform, allowSubmit: true }))
+    root?.render(
+      createElement(PanelPasswordForm, {
+        context: platform,
+        allowSubmit: true,
+        timeoutMs,
+      }),
+    )
   })
 }
 
@@ -244,7 +293,7 @@ test('loading lasts until the request ends, then an API error can be retried', a
     await Promise.resolve()
   })
   await settleView()
-  assertIdle('رمز نادرست است.')
+  assertIdle(panelCopy.invalidCredentials)
   assert.equal(readPanelSession(), null)
 
   await act(async () => {
@@ -265,7 +314,7 @@ test('a network error removes the spinner and still allows retry', async () => {
   const held = pending
   assert.ok(held)
   await act(async () => {
-    held.fail(new Error('offline'))
+    held.fail(new TypeError('offline'))
     await Promise.resolve()
   })
   await settleView()
@@ -293,7 +342,7 @@ test('a parse error and a successful token both end loading', async () => {
     await Promise.resolve()
   })
   await settleView()
-  assertIdle(panelCopy.loginFailed)
+  assertIdle(panelCopy.http500)
 
   await act(async () => {
     submitButton().click()
@@ -303,7 +352,7 @@ test('a parse error and a successful token both end loading', async () => {
   assert.ok(again)
   await act(async () => {
     again.release(
-      new Response(JSON.stringify({ token: 'platform-token', token_type: 'Bearer' }), {
+      new Response(JSON.stringify(loginPayload()), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       }),
@@ -311,9 +360,12 @@ test('a parse error and a successful token both end loading', async () => {
     await Promise.resolve()
   })
   await settleView()
-  assertIdle()
-  assert.equal(readPanelSession()?.token, 'platform-token')
-  assert.equal(readPanelSession()?.label, 'ada')
+  assert.equal(browser.document.querySelector('[role="alert"]'), null)
+  assert.equal(browser.document.querySelector('[role="status"]')?.textContent, panelCopy.acceptedWithoutSession)
+  assert.equal(readPanelSession(), null)
+  assert.equal(browser.localStorage.getItem('joorweb-panel-auth'), null)
+  assert.equal(browser.location.pathname, '/login')
+  assert.equal(submitButton().disabled, false)
 })
 
 test('Enter submits from the username field', async () => {
@@ -336,4 +388,32 @@ test('Enter submits from the username field', async () => {
   assert.equal(body.domain, 'panel.joorweb.com')
   assert.equal(body.username, 'ada')
   assert.equal(body.password, 'secret')
+  const headers = pending?.calls[0].init.headers as Record<string, string>
+  assert.equal(headers.Authorization, undefined)
+})
+
+test('empty fields show a validation error and do not submit', async () => {
+  await act(async () => {
+    submitButton().click()
+    await Promise.resolve()
+  })
+  assertIdle(panelCopy.passwordError)
+  assert.equal(input('panel-user').getAttribute('aria-invalid'), 'true')
+  assert.equal(input('panel-pass').getAttribute('aria-invalid'), 'true')
+  assert.equal(pending?.calls.length, 0)
+})
+
+test('a timeout ends loading, writes nothing, and stays on the login form', async () => {
+  await mount(0)
+  await fillValid()
+  await act(async () => {
+    submitButton().click()
+    await Promise.resolve()
+  })
+  await settleView()
+  assertIdle(panelCopy.timeoutError)
+  assert.equal(pending?.calls.length, 0)
+  assert.equal(readPanelSession(), null)
+  assert.equal(browser.localStorage.length, 0)
+  assert.equal(browser.location.pathname, '/login')
 })

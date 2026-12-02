@@ -102,7 +102,12 @@ test('Tab, Space, and Enter toggle the password button without submitting', { ti
   sessionId = attached.sessionId
   await send('Page.enable')
   await send('Runtime.enable')
-  await send('Fetch.enable', { patterns: [{ urlPattern: '*apiv2.joorweb.com*', requestStage: 'Request' }] })
+  await send('Fetch.enable', {
+    patterns: [
+      { urlPattern: '*apiv2.joorweb.com*', requestStage: 'Request' },
+      { urlPattern: '*api.joorweb.ir*', requestStage: 'Request' },
+    ],
+  })
   await send('Emulation.setFocusEmulationEnabled', { enabled: true })
   await send('Page.navigate', { url: 'http://localhost:5173/login' })
 

@@ -16,7 +16,7 @@
 
 بیرون از دامنه:
 
-- قرارداد تفصیلی Authentication / Login. آن ماژول اولین کار بعدی است و در این تغییر نوشته نمی‌شود.
+- پیاده‌سازی BFF و کوکی. قرارداد `authLogin` در [auth-login.md](auth-login.md) است و آن معماری را پیاده‌شده اعلام نمی‌کند.
 - پیاده‌سازی، نصب وابستگی، و انتخاب بستهٔ کلاینت.
 - رفتار برنامهٔ فعلی. آدرسی که فقط در کد فرانت باشد قرارداد بک‌اند نیست.
 
@@ -36,8 +36,8 @@
 1. [decisions/README.md](decisions/README.md) فهرست APPROVED و PENDING است. سندهای دیگر این دو فهرست را جابه‌جا نمی‌کنند.
 2. [architecture.md](architecture.md) لایه‌ها را جدا می‌کند و کد ندارد.
 3. [api-client-standards.md](api-client-standards.md)، [request-response-standards.md](request-response-standards.md) و [error-handling.md](error-handling.md) قاعدهٔ لایهٔ مرکزی‌اند.
-4. [authentication-security.md](authentication-security.md)، [token-and-session-lifecycle.md](token-and-session-lifecycle.md) و [environments.md](environments.md) امنیت هدف و محیط را جدا از قرارداد Login نگه می‌دارند.
-5. [api-catalog.md](api-catalog.md) فقط فهرست است.
+4. [authentication-security.md](authentication-security.md)، [token-and-session-lifecycle.md](token-and-session-lifecycle.md) و [environments.md](environments.md) امنیت هدف و محیط را جدا از جزئیات فیلد Login نگه می‌دارند. فیلدها در [auth-login.md](auth-login.md) هستند.
+5. [api-catalog.md](api-catalog.md) فهرست است و برای `authLogin` به همان سند قرارداد پیوند می‌دهد.
 
 هر موضوع یک سند صاحب دارد. سندهای دیگر به همان سند پیوند می‌دهند.
 
@@ -68,17 +68,17 @@
 
 ## وضعیت فعلی
 
-لایهٔ مرکزی و فهرست نوشته شده‌اند. هیچ قرارداد تفصیلی ماژولی نوشته نشده است.
+لایهٔ مرکزی، فهرست، و قرارداد `authLogin` نوشته شده‌اند. Login اولین مصرف‌کنندهٔ کلاینت است. نشست پایدار و BFF هنوز ساخته نشده‌اند.
 
 زیرساخت عمومی در `src/api` بستهٔ ریشهٔ Vite پیاده شده است: پیکربندی مرکزی با یک `baseUrl`، متغیر `VITE_API_BASE_URL` و مقدار اولیهٔ `https://api.joorweb.ir`، ساخت URL داخل همان پیشوند، اجرای HTTP، بدنهٔ JSON و `FormData`، پردازش پاسخ با `successStatuses` صریح، خطای نرمال‌شده، و اعتبارسنجی اختیاری پیش از ارسال. این توضیح وضعیت کد است و تصمیم APPROVED تازه‌ای نیست. بستهٔ جداگانهٔ `api-client` ساخته نشده است.
 
-احراز پیاده نشده است و **PENDING BACKEND CONFIRMATION** می‌ماند. BFF، کوکی، و نگه‌داری توکن Bearer در مرورگر ساخته نشده‌اند. Bearer به هر درخواست چسبانده نمی‌شود. Login به این کلاینت وصل نیست و هیچ operation واقعی از کاتالوگ پیاده نشده است.
+`authLogin` با `auth: "none"` به کلاینت وصل است و Bearer روی همان درخواست نیست. BFF، کوکی، و نگه‌داری توکن Bearer در مرورگر ساخته نشده‌اند و **PENDING BACKEND CONFIRMATION** می‌مانند. پاسخ موفق Login نشست پنل نمی‌سازد.
 
 **verified backend fact.** فایل [api-integration.md](../development/api-integration.md) از قبل وجود دارد و خالی است. این پوشه جای آن فایل را نمی‌گیرد و آن را تغییر نداده است.
 
 ## ترتیب الزامی کارهای بعدی
 
-1. Authentication / Login. تنها operation این tag، `authLogin` است: method برابر `POST` و path برابر `/api/v1/auth/login`. قراردادش در این تغییر نوشته نمی‌شود.
+1. Authentication / Login. قرارداد `authLogin` در [auth-login.md](auth-login.md) است. نشست پایدار هنوز به BFF وابسته است و در صفحه ساخته نمی‌شود.
 2. ماژول‌های بعدی پس از همان سند، و فقط از روی فهرست [api-catalog.md](api-catalog.md).
 
 ## اسناد این پوشه
@@ -94,6 +94,7 @@
 | TOKEN-AND-SESSION-LIFECYCLE | [token-and-session-lifecycle.md](token-and-session-lifecycle.md) |
 | ENVIRONMENTS | [environments.md](environments.md) |
 | API-CATALOG | [api-catalog.md](api-catalog.md) |
+| AUTH-LOGIN | [auth-login.md](auth-login.md) |
 | decisions | [decisions/README.md](decisions/README.md) |
 
 ## اسناد مرتبط

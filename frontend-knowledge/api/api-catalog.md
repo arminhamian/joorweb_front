@@ -35,13 +35,13 @@
 
 ## وضعیت مستند
 
-ستون وضعیت برای `authLogin` می‌گوید این operation تنها عضو tag برابر Authentication است و اولین ماژول زمان‌بندی‌شده برای سند تفصیلی است. قراردادش اینجا نیست. برای بقیه، وضعیت «فقط فهرست» است.
+`authLogin` تنها عضو tag برابر Authentication است. قراردادش در [auth-login.md](auth-login.md) است. GET مورخ ۲۰۲۶-۱۲-۰۲ ساعت ۱۹:۱۳:۴۲ آسیا/تهران همان `openapi` `3.1.1` و همان `info.version` این فهرست را برگرداند. برای بقیه، وضعیت «فقط فهرست» است.
 
 ## موجودی
 
 | tag | operationId | method | path | auth | summary | وضعیت مستند |
 |---|---|---|---|---|---|---|
-| Authentication | `authLogin` | POST | `/api/v1/auth/login` | security: [] | ورود کاربر — API-AUTH-001 | اولین ماژول زمان‌بندی‌شده برای مستند تفصیلی؛ قرارداد نوشته نشده است |
+| Authentication | `authLogin` | POST | `/api/v1/auth/login` | security: [] | ورود کاربر — API-AUTH-001 | قرارداد در [auth-login.md](auth-login.md). نسخهٔ spec با این فهرست یکی بود |
 | Catalog | `moduleAdd` | POST | `/api/v1/modules/add` | bearerAuth | افزودن تعریف ماژول — Private · فقط سوپرادمین — API-CATALOG-001 | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
 | Catalog | `moduleEdit` | POST | `/api/v1/modules/edit` | bearerAuth | ویرایش تعریف ماژول — Private · فقط سوپرادمین — API-CATALOG-004 | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
 | Catalog | `moduleCatalogGet` | POST | `/api/v1/modules/get` | bearerAuth | فهرست کاتالوگ ماژول‌ها — فقط سوپرادمین | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
