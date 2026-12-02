@@ -1,72 +1,88 @@
-import "./TextInput.css"
-import { useId } from "react"
-import { Label } from "../label/Label.tsx"
+import type { ComponentProps, Ref } from "react"
 
-export interface TextInputProps {
-  label: string
-  value: string
-  onChange: (value: string) => void
-  /** Single-line text. `tel` is a telephone keypad, not a phone-number rule. */
-  type?: "text" | "tel"
-  /** Connects this field to `Label` when the caller already has an id. */
-  id?: string
-  help?: string
-  validationMessage?: string
-  operationMessage?: string
+export type InputSize = "md"
+export type TextInputType = "text" | "email" | "tel" | "url" | "search"
+
+type NativeInputProps = Omit<
+  ComponentProps<"input">,
+  "value" | "defaultValue" | "onChange" | "size" | "type" | "children" | "ref"
+>
+
+export type TextFieldSharedProps = NativeInputProps & {
+  size?: InputSize
   disabled?: boolean
   readOnly?: boolean
-  loading?: boolean
-  name?: string
+  error?: boolean
+  success?: boolean
+  onChange?: (value: string) => void
+  ref?: Ref<HTMLInputElement>
+  /** Attaches page CSS. It does not change behavior. */
+  className?: string
 }
 
-export function TextInput({
-  label,
-  value,
-  onChange,
-  type = "text",
-  id,
-  help,
-  validationMessage,
-  operationMessage,
-  disabled = false,
-  readOnly = false,
-  loading = false,
-  name,
-}: TextInputProps) {
-  const generatedId = useId()
-  const fieldId = id ?? generatedId
-  const helpId = useId()
-  const validationId = useId()
-  const operationId = useId()
-  const describedBy = [
-    help ? helpId : undefined,
-    validationMessage ? validationId : undefined,
-    operationMessage ? operationId : undefined,
-  ].filter((id): id is string => id !== undefined)
+export type ControlledTextFieldProps = TextFieldSharedProps & {
+  value: string
+  defaultValue?: never
+}
 
-  return (
-    <div className="jw-text-input">
-      <Label htmlFor={fieldId}>{label}</Label>
-      <input
-        id={fieldId}
-        name={name}
-        type={type}
-        value={value}
-        dir="auto"
-        disabled={disabled}
-        readOnly={readOnly}
-        aria-readonly={readOnly || undefined}
-        aria-invalid={validationMessage ? true : undefined}
-        aria-busy={loading || undefined}
-        aria-describedby={describedBy.length > 0 ? describedBy.join(" ") : undefined}
-        onChange={(event) => {
-          if (loading || readOnly) return
-          onChange(event.target.value)
-        }}
-      />
-      {help ? <p id={helpId} data-message="help">{help}</p> : null}
-      {validationMessage ? <p id={validationId} data-message="validation">{validationMessage}</p> : null}
-      {operationMessage ? <p id={operationId} data-message="operation">{operationMessage}</p> : null}
-    </div>
-  )
+export type UncontrolledTextFieldProps = TextFieldSharedProps & {
+  defaultValue?: string
+  value?: never
+}
+
+export type TextFieldProps = ControlledTextFieldProps | UncontrolledTextFieldProps
+
+export type TextInputProps = TextFieldProps & {
+  type?: TextInputType
+}
+
+type FieldRenderProps = TextFieldSharedProps & {
+  type: string
+  value?: string
+  defaultValue?: string
+}
+
+export function textFieldInputProps(props: FieldRenderProps): ComponentProps<"input"> {
+  const {
+    size: _size,
+    type,
+    onChange,
+    disabled,
+    readOnly,
+    error: _error,
+    success: _success,
+    className,
+    ref,
+    value,
+    defaultValue,
+    ...native
+  } = props
+  void _size
+  void _error
+  void _success
+  const controlled = props.value !== undefined
+  return {
+    ...native,
+    ref,
+    className,
+    type,
+    disabled,
+    readOnly,
+    ...(controlled ? { value } : { defaultValue }),
+    onChange: (event) => {
+      onChange?.(event.target.value)
+    },
+  }
+}
+
+export function textFieldHooks(props: TextFieldSharedProps) {
+  return {
+    "data-size": props.size ?? "md",
+    "data-error": props.error ? "true" : undefined,
+    "data-success": props.success ? "true" : undefined,
+  } as const
+}
+
+export function TextInput({ type = "text", ...props }: TextInputProps) {
+  return <input {...textFieldInputProps({ ...props, type })} {...textFieldHooks(props)} />
 }

@@ -1,63 +1,56 @@
-import "./Textarea.css"
-import { useId } from "react"
+import { cx } from "../class-names.ts"
 
 export interface TextareaProps {
-  label: string
   value: string
   onChange: (value: string) => void
-  help?: string
-  validationMessage?: string
-  operationMessage?: string
   disabled?: boolean
   readOnly?: boolean
   loading?: boolean
   name?: string
+  id?: string
+  "aria-describedby"?: string
+  "aria-invalid"?: boolean | "true" | "false"
+  "aria-label"?: string
+  /** Attaches page CSS. It does not change behavior. */
+  className?: string
 }
 
+/** Multiline text. Label, helper, and validation belong to Form Field. */
 export function Textarea({
-  label,
   value,
   onChange,
-  help,
-  validationMessage,
-  operationMessage,
   disabled = false,
   readOnly = false,
   loading = false,
   name,
+  id,
+  className,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
+  "aria-label": accessibleName,
 }: TextareaProps) {
-  const fieldId = useId()
-  const helpId = useId()
-  const validationId = useId()
-  const operationId = useId()
-  const describedBy = [
-    help ? helpId : undefined,
-    validationMessage ? validationId : undefined,
-    operationMessage ? operationId : undefined,
-  ].filter((id): id is string => id !== undefined)
-
   return (
-    <div className="jw-textarea">
-      <label htmlFor={fieldId}>{label}</label>
-      <textarea
-        id={fieldId}
-        name={name}
-        value={value}
-        dir="auto"
-        disabled={disabled}
-        readOnly={readOnly}
-        aria-readonly={readOnly || undefined}
-        aria-invalid={validationMessage ? true : undefined}
-        aria-busy={loading || undefined}
-        aria-describedby={describedBy.length > 0 ? describedBy.join(" ") : undefined}
-        onChange={(event) => {
-          if (loading || readOnly) return
-          onChange(event.target.value)
-        }}
-      />
-      {help ? <p id={helpId} data-message="help">{help}</p> : null}
-      {validationMessage ? <p id={validationId} data-message="validation">{validationMessage}</p> : null}
-      {operationMessage ? <p id={operationId} data-message="operation">{operationMessage}</p> : null}
-    </div>
+    <textarea
+      className={cx("jw-textarea", className)}
+      id={id}
+      name={name}
+      value={value}
+      dir="auto"
+      disabled={disabled}
+      readOnly={readOnly}
+      aria-label={accessibleName}
+      aria-readonly={readOnly || undefined}
+      aria-invalid={invalid}
+      aria-busy={loading || undefined}
+      aria-describedby={describedBy}
+      data-disabled={disabled ? "true" : undefined}
+      data-readonly={readOnly ? "true" : undefined}
+      data-loading={loading ? "true" : undefined}
+      data-invalid={invalid ? "true" : undefined}
+      onChange={(event) => {
+        if (loading || readOnly) return
+        onChange(event.target.value)
+      }}
+    />
   )
 }

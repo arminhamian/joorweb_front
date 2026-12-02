@@ -51,52 +51,34 @@ function scanSources(dir) {
   const cssFiles = []
   const sourceFiles = []
   walk(join(dir, "components"), cssFiles, sourceFiles)
-  const interactive = [
-    "button/Button.css",
-    "icon-button/IconButton.css",
-    "text-input/TextInput.css",
-    "switch/Switch.css",
-    "tabs/Tabs.css",
-    "navigation-menu/NavigationMenu.css",
-    "textarea/Textarea.css",
-    "checkbox/Checkbox.css",
-    "radio/Radio.css",
-    "select/Select.css",
-    "combobox/Combobox.css",
-  ]
   for (const file of cssFiles) {
-    const css = readFileSync(file, "utf8")
     const rel = relative(dir, file).replaceAll("\\", "/")
-    if (/#[0-9a-fA-F]{3,8}\b/.test(css)) throw new Error(`hex in ${rel}`)
-    if (/\d+px\b/.test(css)) throw new Error(`pixel size in ${rel}`)
-    const motion = /@keyframes|animation\s*:|animation-name\s*:/
-    if (/ref\.color|--color-|outline\s*:\s*none/.test(css)) throw new Error(`forbidden style in ${rel}`)
-    if (rel.endsWith("spinner/Spinner.css")) {
-      if (!css.includes("prefers-reduced-motion") || !css.includes("animation-name: none")) {
-        throw new Error("spinner must honor reduced motion")
-      }
-    } else if (motion.test(css)) {
-      throw new Error(`forbidden motion in ${rel}`)
+    if (rel !== "components/spinner/Spinner.css") throw new Error(`shared stylesheet remains: ${rel}`)
+    const css = readFileSync(file, "utf8")
+    if (/color\s*:|background|border|radius|shadow|font|padding|margin|width|height|px|#[0-9a-fA-F]/.test(css)) {
+      throw new Error("spinner stylesheet paints a look")
     }
-    if (/(^|[^\w-])(left|right)\s*:/.test(css)) throw new Error(`physical side in ${rel}`)
-    if (interactive.some((name) => rel.endsWith(name))) {
-      for (const pseudo of [":hover", ":focus-visible", ":active"]) {
-        if (!css.includes(pseudo)) throw new Error(`${rel} missing ${pseudo}`)
-      }
+    if (!css.includes("prefers-reduced-motion") || !css.includes("animation-name: none")) {
+      throw new Error("spinner must honor reduced motion")
     }
   }
   const tabs = readFileSync(join(dir, "components", "tabs", "Tabs.tsx"), "utf8")
-  if (/Arrow(Left|Right|Up|Down)/.test(tabs)) throw new Error("tabs invent an unlisted arrow shortcut")
-  const tabsCss = readFileSync(join(dir, "components", "tabs", "Tabs.css"), "utf8")
-  if (!tabsCss.includes("prefers-reduced-motion") || !/\[hidden\]\s*\{[^}]*display:\s*none/.test(tabsCss)) {
-    throw new Error("tabs must keep unselected panels hidden when motion is reduced")
+  if (!tabs.includes("ArrowRight") || !tabs.includes("Home") || !tabs.includes("End")) {
+    throw new Error("tabs must move with arrows, Home, and End")
   }
+  if (!tabs.includes("hidden={!selected}")) throw new Error("unselected tab panel must stay hidden")
   const buttonSource = readFileSync(join(dir, "components", "button", "Button.tsx"), "utf8")
   if (buttonSource.includes("href")) throw new Error("button must not take an href")
+  const iconButton = readFileSync(join(dir, "components", "icon-button", "IconButton.tsx"), "utf8")
+  if (iconButton.includes("preventDefault")) throw new Error("icon button loading must not swallow the click")
+  const paint = /#[0-9a-fA-F]{3,8}\b|\d+px\b|font-size\s*:|border-radius\s*:|box-shadow\s*:/
   for (const file of sourceFiles) {
     const source = readFileSync(file, "utf8")
-    if (source.includes("lucide-react")) throw new Error(`lucide import in ${file}`)
-    if (source.includes("ref.color")) throw new Error(`reference color in ${file}`)
+    const rel = relative(dir, file).replaceAll("\\", "/")
+    if (source.includes("lucide-react")) throw new Error(`lucide import in ${rel}`)
+    if (source.includes("ref.color")) throw new Error(`reference color in ${rel}`)
+    if (source.includes('.css"') && !rel.endsWith("spinner/Spinner.tsx")) throw new Error(`stylesheet import in ${rel}`)
+    if (paint.test(source)) throw new Error(`visual value in ${rel}`)
   }
 }
 

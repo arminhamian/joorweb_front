@@ -7,102 +7,125 @@
 **Status:** Proposed
 **Design readiness:** Needs Review
 
-This note follows components.md section 21. It is not an approved implementation. Nothing in it is Established as a built component.
+This note documents the current implementation. Catalog status is unchanged. A caller can use the component from this note without reading the source. Appearance belongs to the consumer.
 
-## 1. Name
+## Overview
 
-Icon Button is the catalog display name from components.md section 14. The kebab-case folder name is `icon-button`. A structural implementation exists at `packages/shared-ui/src/components/icon-button`. Status stays Proposed. Design readiness stays Needs Review. That implementation is not an approval of the final export name, props, sizes, or tokens. The catalog display name is not by itself a file name, an export name, or a prop name.
+An action shown as an icon. It still has an accessible name. The icon is a string name on the shared Icon wrapper. This package does not import an icon library.
 
-## 2. Purpose
+The package `@joorweb/shared-ui` exports `.` to `./src/index.ts`.
 
-An action shown as an icon. It still has an accessible name. The icon library is Open.
+```ts
+import { IconButton } from "@joorweb/shared-ui"
+```
 
-Icon Button uses the same weights as Button: Primary, Secondary, and Tertiary. Destructive is an Action Intent, not a fourth weight. Loading replaces the icon with Spinner. An accessible name is required. Tooltip is never that name. Do not add an Icon catalog row. Lucide React is used only through a Shared UI Icon abstraction. Applications do not import Lucide directly. This note does not define that abstraction's props.
+Source file: `packages/shared-ui/src/components/icon-button/IconButton.tsx`.
 
-## 3. Layer
+## API Reference
 
-Icon Button is a Primitive. A Primitive is one behavior with no business meaning. It owns its style and lives in its own folder once implementation is approved. The examples of the class in the catalog are not an approved inventory.
+| Prop | Type | Required | Default | Behavior |
+| --- | --- | --- | --- | --- |
+| `weight` | `ButtonWeight` | Required | none | Sets data-weight. primary, secondary, or tertiary. |
+| `intent` | `ButtonIntent` | Optional | undefined | Sets data-intent when passed. The only value is destructive. |
+| `accessibleName` | `string` | Required | none | Passed into the render. |
+| `icon` | `string` | Required | none | Sets data-icon. |
+| `children` | `ReactNode` | Optional | undefined | Caller content rendered in this component. |
+| `type` | `"button" \| "submit" \| "reset"` | Optional | "button" | Native button type. |
+| `disabled` | `boolean` | Optional | false | Sets the native disabled state when this control uses one. |
+| `loading` | `boolean` | Optional | false | Renders Spinner instead of Icon and still calls onClick when the button is activated. Does not set disabled. |
+| `onClick` | `(event: MouseEvent<HTMLButtonElement>) => void` | Optional | undefined | See Events. |
+| `aria-describedby` | `string` | Optional | undefined | Description from Tooltip or another text. It is not the accessible name. |
+| `className` | `string` | Optional | undefined | Attaches page CSS. It does not change behavior. |
+| `classNames` | `IconButtonClassNames` | Optional | undefined | Attaches page CSS to the icon or the spinner. It does not change behavior. |
 
-## 4. Ownership
+## Data Types
 
-Scope is Shared. If Icon Button is later approved, shared application-agnostic UI belongs in `packages/ui`. This note does not create that export. Icon Button does not depend on Puck and must not be used as a Puck adapter. Page Schema is independent of Puck. Applications do not import applications. Shared packages do not import applications.
+```ts
+export type IconButtonClassNames = {
+  icon?: string
+  spinner?: string
+}
+export interface IconButtonProps {
+  weight: ButtonWeight
+  intent?: ButtonIntent
+  accessibleName: string
+  icon: string
+  children?: ReactNode
+  type?: "button" | "submit" | "reset"
+  disabled?: boolean
+  loading?: boolean
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
+  /** Description from Tooltip or another text. It is not the accessible name. */
+  "aria-describedby"?: string
+  /** Attaches page CSS. It does not change behavior. */
+  className?: string
+  /** Attaches page CSS to the icon or the spinner. It does not change behavior. */
+  classNames?: IconButtonClassNames
+}
+export type ButtonIntent = "destructive"
+export type ButtonWeight = "primary" | "secondary" | "tertiary"
+```
 
-## 5. Use cases
+Importable from `@joorweb/shared-ui`: `IconButtonProps`, `ButtonIntent`, `ButtonWeight`.
 
-- An action shown as an icon. It still has an accessible name. The icon library is Open.
-- Start or confirm an action whose visible content is an icon.
-- Expose an accessible name that does not depend on a tooltip.
-- Show Spinner in place of the icon while the outcome is unknown.
-- The component does not turn a module workflow into itself.
+Declared on the component module and not re-exported by the package entry: `IconButtonClassNames`. Pass these shapes inline. Do not import the type name from `@joorweb/shared-ui`.
 
-## 6. When not to use
+## Usage Example
 
-- Use Button when the action is shown as text.
-- Do not use Tooltip as the accessible name.
-- Do not add an Icon catalog row beside this one.
+```tsx
+import { IconButton } from "@joorweb/shared-ui"
 
-## 7. API responsibilities
+export function ExampleIconButton() {
+  return (
+    <IconButton weight={"primary"} accessibleName={"Close"} icon={"x"} onClick={(event) => { void event }} />
+  )
+}
+```
 
-The caller provides the content and the behavior. The component renders what it is given. It does not reach into a module, an API, or another application to discover them. It does not own business logic, authorization, API contracts, or business data. It does not scatter HTTP calls.
+## Events
 
-Prop rules only (OD-5). This note does not define the final props API. Props, when later approved, stay single-responsibility, consistently named, free of ambiguous overloaded booleans, distinguished between general and component-specific, type-safe, and limited to what is necessary. Exact prop names, event names, slot names, and TypeScript interfaces are Open / Needs Review.
+`onClick?: (event: MouseEvent<HTMLButtonElement>) => void` runs on click, including while `loading` is true. A disabled button does not fire the native click. `loading` does not set `disabled`.
 
-The caller supplies the accessible name and the action. The icon is presented through the Shared UI Icon abstraction. This note does not name icon props. Loading replaces the icon with Spinner.
+## States
 
-## 8. Variants
+Boolean props: `disabled`, `loading`.
 
-Button weights are Primary, Secondary, and Tertiary. Destructive is an Action Intent, not a fourth weight (Decision 58). Icon Button uses the same weights as Button. No other variant is defined. Further variants are Open / Needs Review. This note does not invent a variant name beyond that contract.
+Rendered state attributes: `data-weight`, `data-intent`, `data-loading`, `data-icon`.
 
-## 9. Sizes
+Hover, focus, and pressed are not props of this component.
 
-The shared size vocabulary is xs, sm, md, lg, and xl (Decision 59 and OD-6). Icon Button is not required to support all five. Only a size that is meaningful for this job may apply. Which of those names apply is Open / Needs Review. Actual dimensions come from semantic sizing tokens. Pixel sizes, control heights, icon-slot sizes, and touch-target minimums are unresolved. This note does not assign a pixel. Button text uses the Button role recorded in typography.md. That file records 14px and line height 1.4 for the role. Those figures are type metrics, not a control height. Numeric validation of suggested scales stays open. This note does not turn them into a component size.
+## Composition
 
-## 10. States
+`children: ReactNode` is caller content and is optional.
 
-Two historical state lists both stand. This note does not pick a winner and does not declare the lists synonyms (components.md sections 8 and 24, and OD-3).
+## Accessibility
 
-The rules and the architecture list Default, Hover, Focus, Active, Disabled, Loading, Error, Success, and Empty.
+The accessible name is `accessibleName`, rendered as `aria-label`. `children` is not the name.
 
-The design-system list also includes Selected and Read-only.
+This component adds no keyboard shortcut. A native button, link, or input keeps the browser behavior.
 
-The semantic state vocabulary in Decision 60 and OD-3 is Hover, Focus, Pressed, Selected, Loading, Disabled, Read-only, Error, and Success. These nine states are independent. Applicability and coexistence are specific to Icon Button. Independence is not a requirement that every combination appear. No universal combination is imposed.
+## Styling
 
-Control or validation Error is distinct from operation or system Error. Loading is not success. Disabled is not read-only, and a disabled presentation is not an authorization decision. Success is shown only after the platform confirms the outcome.
+Stable classes: `jw-icon-button`.
 
-Hover, Focus, Pressed, Disabled, and Loading can occur. While Loading, the icon is replaced by Spinner. Loading is not success. Whether Selected, Read-only, Error, Success, or Empty occur on Icon Button itself is Open / Needs Review.
+`className` is optional.
 
-## 11. Slots
+`classNames` keys: IconButtonClassNames.
 
-The icon is not an approved slot name. Loading's replacement of the icon with Spinner is behavior, not a named slot. Slot names are Open / Needs Review.
+`data-*` attributes set by this component: `weight`, `intent`, `loading`, `icon`.
 
-## 12. Keyboard interaction
+This file imports no stylesheet. Appearance belongs to the consumer. This note adds no styles.
 
-Every pointing-device action on Icon Button can be completed from the keyboard. Focus is visible and is not color alone. Focus order follows the task. Focus is not trapped except inside a modal that provides a close action. This component is not that modal. Specific shortcuts stay unlisted until approved.
+## Unsupported
 
-## 13. Accessibility semantics
+No `ref` prop. No stylesheet is imported by this component. No tooltip prop. `aria-describedby` is not the accessible name. Loading does not pass the icon name to `data-icon`.
 
-The target is WCAG 2.2 Level AA. This note does not claim conformance. Name, role, and state are exposed. Color is never the only signal. Status is never weight alone or size alone. Reduced motion is respected. Text must be able to resize to 200 percent. The resize mechanism is Open. An icon-only control has an accessible name before any icon library exists. Tooltip is never that name. Lucide stays available only through the Shared UI Icon abstraction and is not a catalog row.
+## Discrepancies
 
-## 14. RTL and LTR
+- Section 14 says Lucide React is the approved library. This package does not import an icon library. `icon` is a string passed to the shared Icon wrapper. Group 1 also says `lucide-react` is not installed.
+- Group 1 says the tokens used are `--jw-icon-button-*`. IconButton.tsx sets no custom property and imports no stylesheet.
+- Group 1 omits `className` and `classNames`. Both props exist.
 
-Persian is RTL. English is LTR. Both are first-class. Direction is part of the component, not a later patch. Prefer logical properties: inline start and end, not physical left and right. URLs, email addresses, phone numbers, and code are isolated so they keep their own direction. Icons that imply direction mirror in RTL. Icons that depict an object do not mirror when mirroring would change their meaning. The internationalization library, phone-number numerals, and tabular figures stay Open. Directional icons mirror. Object icons do not mirror when mirroring would change their meaning.
+## Open questions
 
-## 15. Responsive behavior
-
-Behavior is required across the documented viewport categories mobile, tablet, laptop, desktop, and large desktop. Those device labels are not the breakpoint definitions (OD-7). Breakpoints are semantic and layout-driven, from one shared source used by Company Website, Admin, Builder, and Storefront. Pixel values are Open. This note does not invent a pixel threshold. The viewport test list in the rules names mobile, tablet, and desktop, and the behavior categories also include laptop and large desktop. Both statements stand. This note does not pick a winner.
-
-## 16. Token dependencies
-
-Names are semantic and role-based (Decision 03 and OD-4). The approved shapes are `ref.{family}.{scale}`, `{family}.{role}.{variant}`, and `{component}.{property}.{variant}`. The full inventory, the file format, and the Tailwind mapping stay unresolved. This note does not invent a token identifier. Concrete identifiers for this component are Open / Needs Review. Components consume Semantic Tokens. They do not consume Reference Tokens directly (Decision 01). The families are Color, Typography, Spacing, Sizing, Radius, Border, Shadow, Opacity, Motion, and Z-index. Elevation is a usage concept, not a family. Breakpoints are a layout concern, not a family. Semantic color families are Text, Surface, Border, Icon, Action, and Feedback. Brand is not a seventh family. Feedback roles are success, warning, error, and info. Semantic spacing roles are inline, stack, inset, layout, and section. Which of those roles this component uses is Open / Needs Review. Core and Optional classification stays open (Decision 52 and Part VII). Light and dark must be representable. Whether both ship is Open. A Proposed color value is not promoted by being named here. This note does not name one. Button and Icon Button share one font-weight token. Destructive does not change it (OD-8). 500 is a proposal only, not a final value. Persian and English compatibility is pending. The numeric weight is Open / Needs Review.
-
-## 17. Testing requirements
-
-The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Icon Button needs an impact look across Company Website, Admin, Builder, and Storefront. Check the accessible name without a tooltip, and check that Loading shows Spinner rather than the icon. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
-
-## 18. Current structure
-
-`packages/shared-ui` exports `IconButton`. The current props are `weight`, optional `intent` (`destructive`), required `accessibleName`, required `icon` (a name passed to the Icon wrapper), optional `children`, optional `type`, optional `disabled`, optional `loading`, and optional `onClick`. There is no tooltip prop and no title prop. `accessibleName` is `aria-label`. Optional `aria-describedby` is placed on the button so `Tooltip` can describe it. That text is not the accessible name. These names are the structure in code. They are not an approved final API.
-
-While `loading` is set, the icon is not rendered and `Spinner` is rendered instead. `aria-busy` is set. `disabled` is not set for loading. The Icon wrapper does not import Lucide, because `lucide-react` is not a dependency and the glyph source stays Open. The icon name is stored on `data-icon` and is hidden from the accessible name. Optional `children` are the graphic the caller supplies. This package does not draw a library glyph.
-
-No semantic token is consumed. The stylesheet sets `font: inherit` and reads `--jw-icon-button-*` custom properties. A missing variable does not become a color. Reference tokens are not read. Hover, focus, and pressed use `:hover`, `:focus-visible`, and `:active`. The user-agent outline is not removed. Color, size, and the shared font-weight token are still unset. The glyph is still blocked because `lucide-react` is not installed.
+Catalog status stays Proposed. Design readiness stays Needs Review. This note does not change either one. Token values, a size scale, and shortcuts beyond the keys listed under Accessibility are not decided here.

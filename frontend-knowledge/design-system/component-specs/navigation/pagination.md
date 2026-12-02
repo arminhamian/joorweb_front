@@ -7,90 +7,108 @@
 **Status:** Proposed
 **Design readiness:** Needs Review
 
-This note follows components.md section 21. It is not an approved implementation. Nothing in it is Established as a built component.
+This note documents the current implementation. Catalog status is unchanged. A caller can use the component from this note without reading the source. Appearance belongs to the consumer.
 
-## 1. Name
+## Overview
 
-Pagination is the catalog display name from components.md section 14. The kebab-case folder name, once implementation is approved, is `pagination`. That name is not permission to create the implementation now. The catalog display name is not a file name, an export name, or a prop name.
+Moves through pages the caller owns. Proposed: page size stays outside this control. Moves through a page of a large set. Rules §§9.3 and 11 require pagination. The component does not own the query.
 
-## 2. Purpose
+The package `@joorweb/shared-ui` exports `.` to `./src/index.ts`.
 
-Moves through a page of a large set. Rules sections 9.3 and 11 require pagination. The component does not own the query.
+```ts
+import { Pagination } from "@joorweb/shared-ui"
+```
 
-## 3. Layer
+Source file: `packages/shared-ui/src/components/pagination/Pagination.tsx`.
 
-Pagination is a Composite. A Composite assembles primitives for a repeated interface job that is still not an application workflow. It does not encode one module's process.
+## API Reference
 
-## 4. Ownership
+| Prop | Type | Required | Default | Behavior |
+| --- | --- | --- | --- | --- |
+| `label` | `string` | Required | none | Passed into the render. |
+| `page` | `number` | Required | none | Passed into the render. |
+| `pageCount` | `number` | Required | none | Passed into the render. |
+| `onPageChange` | `(page: number) => void` | Required | none | See Events. |
+| `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
+| `classNames` | `PaginationClassNames` | Optional | undefined | Page classes for the named parts. It does not change behavior. |
 
-Scope is Shared. If Pagination is later approved, shared application-agnostic UI belongs in `packages/ui`. This note does not create that export. Pagination does not depend on Puck and must not be used as a Puck adapter. Page Schema is independent of Puck. Applications do not import applications. Shared packages do not import applications.
+## Data Types
 
-## 5. Use cases
+```ts
+export type PaginationClassNames = {
+  list?: string
+  page?: string
+}
+export interface PaginationProps {
+  label: string
+  page: number
+  pageCount: number
+  onPageChange: (page: number) => void
+  className?: string
+  classNames?: PaginationClassNames
+}
+```
 
-- Moves through a page of a large set. Rules sections 9.3 and 11 require pagination. The component does not own the query.
-- Move through a page of a large set.
-- Leave the query and the page size's server effect with the application.
-- The component does not turn a module workflow into itself.
+Importable from `@joorweb/shared-ui`: `PaginationProps`.
 
-## 6. When not to use
+Declared on the component module and not re-exported by the package entry: `PaginationClassNames`. Pass these shapes inline. Do not import the type name from `@joorweb/shared-ui`.
 
-- Do not load or render an entire large set in this component.
-- Use Data Table for the rows. Pagination does not become the table.
+The folder index exports `PaginationClassNames`, and the package entry does not.
 
-## 7. API responsibilities
+## Usage Example
 
-The caller provides the content and the behavior. The component renders what it is given. It does not reach into a module, an API, or another application to discover them. It does not own business logic, authorization, API contracts, or business data. It does not scatter HTTP calls.
+```tsx
+import { useState } from "react"
+import { Pagination } from "@joorweb/shared-ui"
 
-Prop rules only (OD-5). This note does not define the final props API. Props, when later approved, stay single-responsibility, consistently named, free of ambiguous overloaded booleans, distinguished between general and component-specific, type-safe, and limited to what is necessary. Exact prop names, event names, slot names, and TypeScript interfaces are Open / Needs Review.
+export function ExamplePagination() {
+  const [page, setPage] = useState(1)
+  return (
+    <Pagination page={page} onPageChange={setPage} label={"Name"} pageCount={3} />
+  )
+}
+```
 
-The caller supplies the page position the application already knows. Pagination does not own the query and does not fetch the set.
+## Events
 
-## 8. Variants
+`onPageChange: (page: number) => void` is required. The component calls it from a DOM handler. It does not call it while rendering.
 
-No variant list is approved for this component. Official variants, if later approved, use semantic token roles. Action intent and visual weight stay separate concepts (Decision 58). This note does not invent variants. Variants are Open / Needs Review.
+## States
 
-## 9. Sizes
+Rendered state attributes: `data-current`.
 
-The shared size vocabulary is xs, sm, md, lg, and xl (Decision 59 and OD-6). Pagination is not required to support all five. Only a size that is meaningful for this job may apply. Which of those names apply is Open / Needs Review. Actual dimensions come from semantic sizing tokens. Pixel sizes, control heights, icon-slot sizes, and touch-target minimums are unresolved. This note does not assign a pixel.
+Hover, focus, and pressed are not props of this component.
 
-## 10. States
+## Composition
 
-Two historical state lists both stand. This note does not pick a winner and does not declare the lists synonyms (components.md sections 8 and 24, and OD-3).
+There is no children slot. The rendered content comes from the data props in the API table.
 
-The rules and the architecture list Default, Hover, Focus, Active, Disabled, Loading, Error, Success, and Empty.
+## Accessibility
 
-The design-system list also includes Selected and Read-only.
+`label` is the accessible name when the component sets `aria-label` or visible text from that prop.
 
-The semantic state vocabulary in Decision 60 and OD-3 is Hover, Focus, Pressed, Selected, Loading, Disabled, Read-only, Error, and Success. These nine states are independent. Applicability and coexistence are specific to Pagination. Independence is not a requirement that every combination appear. No universal combination is imposed.
+This component adds no keyboard shortcut. A native button, link, or input keeps the browser behavior.
 
-Control or validation Error is distinct from operation or system Error. Loading is not success. Disabled is not read-only, and a disabled presentation is not an authorization decision. Success is shown only after the platform confirms the outcome.
+## Styling
 
-Hover, Focus, Pressed, and Disabled can occur on a page control. Loading can occur while the next page's outcome is unknown. Loading is not success. Selected may name the current page. That coexistence is Open / Needs Review.
+Stable classes: `jw-pagination`.
 
-## 11. Slots
+`className` is optional.
 
-No slot is approved. Slot names are Open / Needs Review.
+`classNames` keys: PaginationClassNames.
 
-## 12. Keyboard interaction
+`data-*` attributes set by this component: `current`.
 
-Every pointing-device action on Pagination can be completed from the keyboard. Focus is visible and is not color alone. Focus order follows the task. Focus is not trapped except inside a modal that provides a close action. This component is not that modal. Specific shortcuts stay unlisted until approved.
+This file imports no stylesheet. Appearance belongs to the consumer. This note adds no styles.
 
-## 13. Accessibility semantics
+## Unsupported
 
-The target is WCAG 2.2 Level AA. This note does not claim conformance. Name, role, and state are exposed. Color is never the only signal. Status is never weight alone or size alone. Reduced motion is respected. Text must be able to resize to 200 percent. The resize mechanism is Open. The current page is text, not color alone.
+No `ref` prop. No stylesheet is imported by this component.
 
-## 14. RTL and LTR
+## Discrepancies
 
-Persian is RTL. English is LTR. Both are first-class. Direction is part of the component, not a later patch. Prefer logical properties: inline start and end, not physical left and right. URLs, email addresses, phone numbers, and code are isolated so they keep their own direction. Icons that imply direction mirror in RTL. Icons that depict an object do not mirror when mirroring would change their meaning. The internationalization library, phone-number numerals, and tabular figures stay Open.
+- components.md section 25 says Proposed rows outside its named list still have no implementation. This component is implemented. This note does not change that sentence.
 
-## 15. Responsive behavior
+## Open questions
 
-Behavior is required across the documented viewport categories mobile, tablet, laptop, desktop, and large desktop. Those device labels are not the breakpoint definitions (OD-7). Breakpoints are semantic and layout-driven, from one shared source used by Company Website, Admin, Builder, and Storefront. Pixel values are Open. This note does not invent a pixel threshold. The viewport test list in the rules names mobile, tablet, and desktop, and the behavior categories also include laptop and large desktop. Both statements stand. This note does not pick a winner. Pagination stays usable when the width shrinks. No pixel breakpoint is set.
-
-## 16. Token dependencies
-
-Names are semantic and role-based (Decision 03 and OD-4). The approved shapes are `ref.{family}.{scale}`, `{family}.{role}.{variant}`, and `{component}.{property}.{variant}`. The full inventory, the file format, and the Tailwind mapping stay unresolved. This note does not invent a token identifier. Concrete identifiers for this component are Open / Needs Review. Components consume Semantic Tokens. They do not consume Reference Tokens directly (Decision 01). The families are Color, Typography, Spacing, Sizing, Radius, Border, Shadow, Opacity, Motion, and Z-index. Elevation is a usage concept, not a family. Breakpoints are a layout concern, not a family. Semantic color families are Text, Surface, Border, Icon, Action, and Feedback. Brand is not a seventh family. Feedback roles are success, warning, error, and info. Semantic spacing roles are inline, stack, inset, layout, and section. Which of those roles this component uses is Open / Needs Review. Core and Optional classification stays open (Decision 52 and Part VII). Light and dark must be representable. Whether both ship is Open. A Proposed color value is not promoted by being named here. This note does not name one.
-
-## 17. Testing requirements
-
-The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Pagination needs an impact look across Company Website, Admin, Builder, and Storefront. A large set is paged. The component does not render the entire set. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+Catalog status stays Proposed. Design readiness stays Needs Review. This note does not change either one. Token values, a size scale, and shortcuts beyond the keys listed under Accessibility are not decided here.

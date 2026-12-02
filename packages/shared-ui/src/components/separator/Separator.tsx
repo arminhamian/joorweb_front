@@ -1,6 +1,11 @@
-import "./Separator.css"
+import { cx } from "../class-names.ts"
 
-/** A static division. The spec defines no props API. */
-export function Separator() {
-  return <hr className="jw-separator" />
+export interface SeparatorProps {
+  /** Attaches page CSS. It does not change behavior. */
+  className?: string
+}
+
+/** A static division. */
+export function Separator({ className }: SeparatorProps) {
+  return <hr className={cx("jw-separator", className)} />
 }

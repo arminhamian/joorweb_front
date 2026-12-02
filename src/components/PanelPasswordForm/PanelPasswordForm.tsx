@@ -1,52 +1,104 @@
 import './PanelPasswordForm.css'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
+import { Button, FormField, PasswordInput, Spinner, TextInput } from '@joorweb/shared-ui'
 import { panelCopy } from '../../panel-login/copy'
-import { submitPanelLogin } from '../../panel-login/login'
+import { runLoginSubmit } from '../../panel-login/loginAttempt'
+import { platformPanelRoute } from '../../login/route'
+import type { LoginContextResult } from '../../login/resolveLoginContext'
+
+const loginErrorId = 'panel-login-error'
 
 type PanelPasswordFormProps = {
-  onSuccess: () => void
+  context: LoginContextResult
+  allowSubmit: boolean
 }
 
-export function PanelPasswordForm({ onSuccess }: PanelPasswordFormProps) {
+export function PanelPasswordForm({ context, allowSubmit }: PanelPasswordFormProps) {
+  const gate = useRef(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [usernameInvalid, setUsernameInvalid] = useState(false)
+  const [passwordInvalid, setPasswordInvalid] = useState(false)
   const [busy, setBusy] = useState(false)
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setBusy(true)
-    const result = await submitPanelLogin(username, password)
-    setBusy(false)
-    if (!result.ok) {
+    const result = await runLoginSubmit({
+      gate,
+      allowSubmit,
+      username,
+      password,
+      context,
+      onLoading: setBusy,
+    })
+    if (result.kind === 'blocked') return
+    if (result.kind === 'fields') {
+      setUsernameInvalid(result.usernameInvalid)
+      setPasswordInvalid(result.passwordInvalid)
       setError(result.message)
       return
     }
-    onSuccess()
+    if (result.outcome.ok && platformPanelRoute() === null) {
+      setUsernameInvalid(false)
+      setPasswordInvalid(false)
+      setError('')
+      return
+    }
+    setUsernameInvalid(false)
+    setPasswordInvalid(false)
+    if (!result.outcome.ok) setError(result.outcome.message)
   }
 
   return (
     <form className="panel-password" noValidate onSubmit={onSubmit}>
-      <h2>{panelCopy.userTitle}</h2>
+      <h1>{panelCopy.userTitle}</h1>
       <p className="panel-lead">{panelCopy.userLead}</p>
-      <label htmlFor="panel-user">{panelCopy.userLabel}</label>
-      <input
-        id="panel-user"
-        autoComplete="username"
-        placeholder={panelCopy.userPlaceholder}
-        value={username}
-        onChange={(event) => setUsername(event.target.value)}
+      <FormField
+        classNames={{ label: 'panel-label' }}
+        label={panelCopy.userLabel}
+        control={
+          <TextInput
+            className="panel-input"
+            id="panel-user"
+            autoComplete="username"
+            autoCapitalize="none"
+            placeholder={panelCopy.userPlaceholder}
+            value={username}
+            onChange={setUsername}
+            aria-invalid={usernameInvalid ? true : undefined}
+            aria-describedby={usernameInvalid ? loginErrorId : undefined}
+          />
+        }
       />
-      <label htmlFor="panel-pass">{panelCopy.passwordLabel}</label>
-      <input
-        id="panel-pass"
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
+      <FormField
+        classNames={{ label: 'panel-label' }}
+        label={panelCopy.passwordLabel}
+        control={
+          <PasswordInput
+            className="panel-input"
+            id="panel-pass"
+            autoComplete="current-password"
+            visibilityToggle
+            showName={panelCopy.showPassword}
+            hideName={panelCopy.hidePassword}
+            classNames={{ toggle: 'panel-pass-toggle' }}
+            value={password}
+            onChange={setPassword}
+            aria-invalid={passwordInvalid ? true : undefined}
+            aria-describedby={passwordInvalid ? loginErrorId : undefined}
+          />
+        }
       />
-      {error ? <span className="panel-error">{error}</span> : null}
-      <button className="panel-submit" type="submit" disabled={busy}>{panelCopy.signIn}</button>
+      {error ? (
+        <span id={loginErrorId} className="panel-error" role="alert">
+          {error}
+        </span>
+      ) : null}
+      <Button className="panel-submit" weight="primary" type="submit" loading={busy}>
+        {busy ? <Spinner className="panel-submit-spinner" accessibleName={panelCopy.signingIn} /> : null}
+        <span className="panel-submit-label">{panelCopy.signIn}</span>
+      </Button>
     </form>
   )
 }

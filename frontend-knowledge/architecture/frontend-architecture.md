@@ -101,7 +101,9 @@ The exact directory tree and package responsibilities are specified in `architec
 
 **Established.** TypeScript and React are the language and UI library.
 
-**Established.** Each component owns its style and lives in its own folder. A page only composes components. A module holds data and behavior and has no appearance.
+**Established.** Each application-local component owns its style and lives in its own folder. A page only composes components. A module holds data and behavior and has no appearance.
+
+**Shared UI is headless.** This law covers all 90 catalog components. It does not change Proposed, Open, Needs Review, or Approved. Shared UI owns semantic DOM, interaction, functional state, events, the component API, ARIA, and composition. The consuming page owns every visual: color, size, type, padding, margin, border, radius, shadow, alignment, hover, focus, pressed, selected, loading, disabled, read-only, error, success, and responsive look. Shared UI has no fixed visual style and no default theme. Page CSS stays on that page. Shared UI must not depend on one page’s CSS. Consumers style through `className` and, when a component has inner parts, `classNames`, plus stable `data-*` hooks. Pages do not style these components through brittle DOM selectors. A component without page CSS has no imposed look. Headless does not remove behavior, state, validation, or accessibility. Styling hooks are recorded in each component spec. Page CSS does not enter the shared-ui package. Behavior props stay in the API. `className` and `classNames` only attach CSS. Shared UI does not hardcode color or size. An HTML feature required for behavior is not permission to add a default look. The current package is `packages/shared-ui`. The `packages/ui` path in the layout record is the same ownership, not a second library.
 
 **Established.** Tailwind and shadcn are the styling system. `frontend-rules.md` allows CSS Modules or an approved styling system. Tailwind and shadcn are that approved system. CSS Modules are not the choice.
 
@@ -109,7 +111,7 @@ The exact directory tree and package responsibilities are specified in `architec
 
 **Established.** The same purpose uses the same appearance, behavior, states, spacing, typography, accessibility, and responsive behavior. Interactive components cover the relevant states named in `frontend-rules.md` section 4.3: default, hover, focus, active, disabled, loading, error, success, and empty.
 
-**Established.** The panel login uses the shop-panel login palette: page `#F5F6FA`, card `#FFFFFF`, text `#1E293B`, and the colored panel gradient `#6366F1` → `#4F46E5` → `#7C3AED`. That palette does not define the architecture and does not set the brand for the rest of the platform. The sample colors in `frontend-rules.md` section 4.1 are illustrative only.
+**Established.** The panel login uses the shop-panel login palette: page `#F5F6FA`, card `#FFFFFF`, text `#1E293B`, and the colored panel gradient `#6366F1` → `#4F46E5` → `#7C3AED`. That palette does not define the architecture and does not set the brand for the rest of the platform. The sample colors in `frontend-rules.md` section 4.1 are illustrative only. The page record is [unified-login.md](../applications/unified-login.md). That record does not change this palette and does not add a token.
 
 **Open.** Raw color values stay open. Brand is not a semantic color family. Spacing, radius, shadow, and breakpoint pixels for the platform beyond the panel login stay open. Breakpoints are a layout concern, not a token family. This file does not invent them.
 

@@ -1,4 +1,6 @@
-/** Store hostname without a scheme. Leave empty until a real store is set. */
+/**
+ * Not the login request domain. Platform Admin sends `panel.joorweb.com` from
+ * the resolved context. A store sends only its own registry hostname. This
+ * empty string is never written into the login body.
+ */
 export const loginDomain = ''
-
-export const loginDomainMissing = 'دامنهٔ فروشگاه تنظیم نشده است.'

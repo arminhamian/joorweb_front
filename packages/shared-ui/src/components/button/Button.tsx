@@ -1,5 +1,4 @@
-import "./Button.css"
-import type { MouseEvent, ReactNode } from "react"
+import type { ReactNode } from "react"
 import type { ButtonIntent, ButtonWeight } from "../action-weight.ts"
 
 export interface ButtonProps {
@@ -9,9 +8,8 @@ export interface ButtonProps {
   type?: "button" | "submit" | "reset"
   disabled?: boolean
   loading?: boolean
-  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
-  /** Description from Tooltip or another text. It is not a second name and not a link. */
-  "aria-describedby"?: string
+  /** Attaches page CSS. It does not change behavior. */
+  className?: string
 }
 
 export function Button({
@@ -21,27 +19,18 @@ export function Button({
   type = "button",
   disabled = false,
   loading = false,
-  onClick,
-  "aria-describedby": describedBy,
+  className,
 }: ButtonProps) {
-  function onActivate(event: MouseEvent<HTMLButtonElement>) {
-    if (loading) {
-      event.preventDefault()
-      return
-    }
-    onClick?.(event)
-  }
-
+  const classes = ["jw-button", className].filter((name) => name !== undefined && name.length > 0).join(" ")
   return (
     <button
-      className="jw-button"
+      className={classes}
       type={type}
       data-weight={weight}
       data-intent={intent}
+      data-loading={loading ? "true" : undefined}
       disabled={disabled}
       aria-busy={loading || undefined}
-      aria-describedby={describedBy}
-      onClick={onActivate}
     >
       {children}
     </button>

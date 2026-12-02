@@ -1,4 +1,4 @@
-import "./Switch.css"
+import { cx } from "../class-names.ts"
 
 export interface SwitchProps {
   label: string
@@ -6,6 +6,8 @@ export interface SwitchProps {
   onCheckedChange: (checked: boolean) => void
   disabled?: boolean
   loading?: boolean
+  /** Attaches page CSS. It does not change behavior. */
+  className?: string
 }
 
 export function Switch({
@@ -14,6 +16,7 @@ export function Switch({
   onCheckedChange,
   disabled = false,
   loading = false,
+  className,
 }: SwitchProps) {
   function onActivate() {
     if (disabled || loading) return
@@ -22,12 +25,15 @@ export function Switch({
 
   return (
     <button
-      className="jw-switch"
+      className={cx("jw-switch", className)}
       type="button"
       role="switch"
       aria-checked={checked}
       disabled={disabled}
       aria-busy={loading || undefined}
+      data-checked={checked ? "true" : "false"}
+      data-disabled={disabled ? "true" : undefined}
+      data-loading={loading ? "true" : undefined}
       onClick={onActivate}
     >
       {label}

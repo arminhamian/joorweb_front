@@ -7,93 +7,105 @@
 **Status:** Proposed
 **Design readiness:** Needs Review
 
-This note follows components.md section 21. It is not an approved implementation. Nothing in it is Established as a built component.
+This note documents the current implementation. Catalog status is unchanged. A caller can use the component from this note without reading the source. Appearance belongs to the consumer.
 
-## 1. Name
+## Overview
 
-Error State is the catalog display name from components.md section 14. The kebab-case folder name, once implementation is approved, is `error-state`. That name is not permission to create the implementation now. The catalog display name is not a file name, an export name, or a prop name.
+Proposed: the five catalog failure classes. The platform names the class. The attempt failed. The message distinguishes validation, authentication, permission, network, and server errors when the platform reports them. Rules §9.4.
 
-## 2. Purpose
+The package `@joorweb/shared-ui` exports `.` to `./src/index.ts`.
 
-The attempt failed. The message distinguishes validation, authentication, permission, network, and server errors when the platform reports them. Rules section 9.4.
+```ts
+import { ErrorState } from "@joorweb/shared-ui"
+```
 
-Control or validation Error is distinct from operation or system Error. The pattern does not collapse those reports.
+Source file: `packages/shared-ui/src/components/error-state/ErrorState.tsx`.
 
-## 3. Layer
+## API Reference
 
-Error State is a Pattern. A Pattern is a composite arrangement for a recurring task shape. It describes structure and states. It does not call an API and it does not encode one module's process.
+| Prop | Type | Required | Default | Behavior |
+| --- | --- | --- | --- | --- |
+| `kind` | `ErrorKind` | Required | none | Sets data-kind. |
+| `children` | `ReactNode` | Required | none | Caller content rendered in this component. |
+| `recovery` | `ReactNode` | Optional | undefined | Caller content rendered in this component. |
+| `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
+| `classNames` | `ErrorStateClassNames` | Optional | undefined | Page classes for the named parts. It does not change behavior. |
 
-## 4. Ownership
+## Data Types
 
-Scope is Shared. If Error State is later approved, shared application-agnostic UI belongs in `packages/ui`. This note does not create that export. Error State does not depend on Puck and must not be used as a Puck adapter. Page Schema is independent of Puck. Applications do not import applications. Shared packages do not import applications.
+```ts
+export type ErrorKind = "validation" | "authentication" | "permission" | "network" | "server"
+export type ErrorStateClassNames = {
+  message?: string
+  recovery?: string
+}
+export interface ErrorStateProps {
+  kind: ErrorKind
+  children: ReactNode
+  recovery?: ReactNode
+  className?: string
+  classNames?: ErrorStateClassNames
+}
+```
 
-## 5. Use cases
+Importable from `@joorweb/shared-ui`: `ErrorStateProps`.
 
-- The attempt failed. The message distinguishes validation, authentication, permission, network, and server errors when the platform reports them. Rules section 9.4.
-- Show that an attempt failed.
-- Distinguish validation, authentication, permission, network, and server errors when the platform reports them.
-- The component does not turn a module workflow into itself.
+Declared on the component module and not re-exported by the package entry: `ErrorKind`, `ErrorStateClassNames`. Pass these shapes inline. Do not import the type name from `@joorweb/shared-ui`.
 
-## 6. When not to use
+The folder index exports `ErrorKind`, `ErrorStateClassNames`, and the package entry does not.
 
-- Use Validation Message for what is wrong on one field.
-- Use Empty State when there is nothing to show and the attempt did not fail.
-- Use Execution Error for a failed agent execution.
+## Usage Example
 
-## 7. API responsibilities
+```tsx
+import { ErrorState } from "@joorweb/shared-ui"
 
-The caller provides the content and the behavior. The component renders what it is given. It does not reach into a module, an API, or another application to discover them. It does not own business logic, authorization, API contracts, or business data. It does not scatter HTTP calls.
+export function ExampleErrorState() {
+  return (
+    <ErrorState kind={"validation"} children={"Content"} />
+  )
+}
+```
 
-Prop rules only (OD-5). This note does not define the final props API. Props, when later approved, stay single-responsibility, consistently named, free of ambiguous overloaded booleans, distinguished between general and component-specific, type-safe, and limited to what is necessary. Exact prop names, event names, slot names, and TypeScript interfaces are Open / Needs Review.
+## Events
 
-The platform's report supplies the failure and the distinction. Error State does not invent the cause and does not treat a permission failure as a validation error.
+This component has no callback prop.
 
-## 8. Variants
+## States
 
-No variant list is approved for this component. Official variants, if later approved, use semantic token roles. Action intent and visual weight stay separate concepts (Decision 58). This note does not invent variants. Variants are Open / Needs Review.
+Rendered state attributes: `data-kind`.
 
-## 9. Sizes
+Hover, focus, and pressed are not props of this component.
 
-The shared size vocabulary is xs, sm, md, lg, and xl (Decision 59 and OD-6). Error State is not required to support all five. Only a size that is meaningful for this job may apply. Which of those names apply is Open / Needs Review. Actual dimensions come from semantic sizing tokens. Pixel sizes, control heights, icon-slot sizes, and touch-target minimums are unresolved. This note does not assign a pixel.
+## Composition
 
-## 10. States
+`children: ReactNode` is caller content. `recovery: ReactNode` is caller content and is optional.
 
-Two historical state lists both stand. This note does not pick a winner and does not declare the lists synonyms (components.md sections 8 and 24, and OD-3).
+## Accessibility
 
-The rules and the architecture list Default, Hover, Focus, Active, Disabled, Loading, Error, Success, and Empty.
+Roles in the render: `alert`.
 
-The design-system list also includes Selected and Read-only.
+This component adds no keyboard shortcut. A native button, link, or input keeps the browser behavior.
 
-The semantic state vocabulary in Decision 60 and OD-3 is Hover, Focus, Pressed, Selected, Loading, Disabled, Read-only, Error, and Success. These nine states are independent. Applicability and coexistence are specific to Error State. Independence is not a requirement that every combination appear. No universal combination is imposed.
+## Styling
 
-Control or validation Error is distinct from operation or system Error. Loading is not success. Disabled is not read-only, and a disabled presentation is not an authorization decision. Success is shown only after the platform confirms the outcome.
+Stable classes: `jw-error-state`.
 
-Error is the applicable semantic state. It is not Success. Control or validation Error stays distinct from operation or system Error. Which other states occur on the pattern is Open / Needs Review.
+`className` is optional.
 
-## 11. Slots
+`classNames` keys: ErrorStateClassNames.
 
-The recovery path, when one exists, is composition, not an approved slot name. Slot names are Open / Needs Review.
+`data-*` attributes set by this component: `kind`.
 
-## 12. Keyboard interaction
+This file imports no stylesheet. Appearance belongs to the consumer. This note adds no styles.
 
-When Error State has a pointing-device action, that action can be completed from the keyboard. When it has no pointing action, no shortcut is implied. Specific shortcuts stay unlisted until approved. Focus, when the component can receive it, is visible and is not color alone. Whether this row itself takes focus is Open / Needs Review.
+## Unsupported
 
-## 13. Accessibility semantics
+No `ref` prop. No stylesheet is imported by this component.
 
-The target is WCAG 2.2 Level AA. This note does not claim conformance. Name, role, and state are exposed. Color is never the only signal. Status is never weight alone or size alone. Reduced motion is respected. Text must be able to resize to 200 percent. The resize mechanism is Open. The failure and the distinction are text. Color is not the only cue.
+## Discrepancies
 
-## 14. RTL and LTR
+- components.md section 25 says Proposed rows outside its named list still have no implementation. This component is implemented. This note does not change that sentence.
 
-Persian is RTL. English is LTR. Both are first-class. Direction is part of the component, not a later patch. Prefer logical properties: inline start and end, not physical left and right. URLs, email addresses, phone numbers, and code are isolated so they keep their own direction. Icons that imply direction mirror in RTL. Icons that depict an object do not mirror when mirroring would change their meaning. The internationalization library, phone-number numerals, and tabular figures stay Open.
+## Open questions
 
-## 15. Responsive behavior
-
-Behavior is required across the documented viewport categories mobile, tablet, laptop, desktop, and large desktop. Those device labels are not the breakpoint definitions (OD-7). Breakpoints are semantic and layout-driven, from one shared source used by Company Website, Admin, Builder, and Storefront. Pixel values are Open. This note does not invent a pixel threshold. The viewport test list in the rules names mobile, tablet, and desktop, and the behavior categories also include laptop and large desktop. Both statements stand. This note does not pick a winner.
-
-## 16. Token dependencies
-
-Names are semantic and role-based (Decision 03 and OD-4). The approved shapes are `ref.{family}.{scale}`, `{family}.{role}.{variant}`, and `{component}.{property}.{variant}`. The full inventory, the file format, and the Tailwind mapping stay unresolved. This note does not invent a token identifier. Concrete identifiers for this component are Open / Needs Review. Components consume Semantic Tokens. They do not consume Reference Tokens directly (Decision 01). The families are Color, Typography, Spacing, Sizing, Radius, Border, Shadow, Opacity, Motion, and Z-index. Elevation is a usage concept, not a family. Breakpoints are a layout concern, not a family. Semantic color families are Text, Surface, Border, Icon, Action, and Feedback. Brand is not a seventh family. Feedback roles are success, warning, error, and info. Semantic spacing roles are inline, stack, inset, layout, and section. Which of those roles this component uses is Open / Needs Review. Core and Optional classification stays open (Decision 52 and Part VII). Light and dark must be representable. Whether both ship is Open. A Proposed color value is not promoted by being named here. This note does not name one.
-
-## 17. Testing requirements
-
-The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. A change to Error State needs an impact look across Company Website, Admin, Builder, and Storefront. Permission, validation, network, and server failures stay distinguishable when the platform reports them. Catalog status stays Proposed. Design readiness stays Needs Review. This note does not mark the component Established.
+Catalog status stays Proposed. Design readiness stays Needs Review. This note does not change either one. Token values, a size scale, and shortcuts beyond the keys listed under Accessibility are not decided here.
