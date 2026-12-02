@@ -1,44 +1,51 @@
-import "./Radio.css"
-import { useId } from "react"
+import { cx } from "../class-names.ts"
 
 export interface RadioProps {
-  label: string
   name: string
   value: string
   checked: boolean
   onCheckedChange: (value: string) => void
   disabled?: boolean
   loading?: boolean
+  id?: string
+  "aria-describedby"?: string
+  "aria-label"?: string
+  /** Attaches page CSS. It does not change behavior. */
+  className?: string
 }
 
-/** One option. The caller composes the group by sharing `name`. */
+/** One option. The caller shares `name` for the group. The label belongs to Form Field. */
 export function Radio({
-  label,
   name,
   value,
   checked,
   onCheckedChange,
   disabled = false,
   loading = false,
+  id,
+  className,
+  "aria-describedby": describedBy,
+  "aria-label": accessibleName,
 }: RadioProps) {
-  const fieldId = useId()
-
   return (
-    <div className="jw-radio">
-      <input
-        id={fieldId}
-        type="radio"
-        name={name}
-        value={value}
-        checked={checked}
-        disabled={disabled}
-        aria-busy={loading || undefined}
-        onChange={() => {
-          if (loading) return
-          onCheckedChange(value)
-        }}
-      />
-      <label htmlFor={fieldId}>{label}</label>
-    </div>
+    <input
+      className={cx("jw-radio", className)}
+      id={id}
+      type="radio"
+      name={name}
+      value={value}
+      checked={checked}
+      disabled={disabled}
+      aria-label={accessibleName}
+      aria-busy={loading || undefined}
+      aria-describedby={describedBy}
+      data-checked={checked ? "true" : "false"}
+      data-disabled={disabled ? "true" : undefined}
+      data-loading={loading ? "true" : undefined}
+      onChange={() => {
+        if (loading) return
+        onCheckedChange(value)
+      }}
+    />
   )
 }

@@ -1,13 +1,15 @@
 import './PanelAuthCard.css'
 import { panelCopy } from '../../panel-login/copy'
 import { datePill } from '../../panel-login/datePill'
+import type { LoginContextResult } from '../../login/resolveLoginContext'
 import { PanelPasswordForm } from '../PanelPasswordForm/PanelPasswordForm'
 
 type PanelAuthCardProps = {
-  onSuccess: () => void
+  context: LoginContextResult
+  allowSubmit: boolean
 }
 
-export function PanelAuthCard({ onSuccess }: PanelAuthCardProps) {
+export function PanelAuthCard({ context, allowSubmit }: PanelAuthCardProps) {
   return (
     <section className="panel-auth" aria-labelledby="panel-auth-title">
       <div className="panel-brand">
@@ -21,7 +23,7 @@ export function PanelAuthCard({ onSuccess }: PanelAuthCardProps) {
         <span className="panel-date">{datePill()}</span>
       </div>
       <div className="panel-auth-body">
-        <PanelPasswordForm onSuccess={onSuccess} />
+        <PanelPasswordForm context={context} allowSubmit={allowSubmit} />
       </div>
       <div className="panel-foot">
         <span>

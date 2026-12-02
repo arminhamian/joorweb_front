@@ -1,62 +1,55 @@
-import "./Checkbox.css"
-import { useId } from "react"
+import { cx } from "../class-names.ts"
 
 export interface CheckboxProps {
-  label: string
   checked: boolean
   onCheckedChange: (checked: boolean) => void
-  help?: string
-  validationMessage?: string
-  operationMessage?: string
   disabled?: boolean
   loading?: boolean
   name?: string
   value?: string
+  id?: string
+  "aria-describedby"?: string
+  "aria-invalid"?: boolean | "true" | "false"
+  "aria-label"?: string
+  /** Attaches page CSS. It does not change behavior. */
+  className?: string
 }
 
+/** The boolean control. Label, helper, and validation belong to Form Field. */
 export function Checkbox({
-  label,
   checked,
   onCheckedChange,
-  help,
-  validationMessage,
-  operationMessage,
   disabled = false,
   loading = false,
   name,
   value,
+  id,
+  className,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
+  "aria-label": accessibleName,
 }: CheckboxProps) {
-  const fieldId = useId()
-  const helpId = useId()
-  const validationId = useId()
-  const operationId = useId()
-  const describedBy = [
-    help ? helpId : undefined,
-    validationMessage ? validationId : undefined,
-    operationMessage ? operationId : undefined,
-  ].filter((id): id is string => id !== undefined)
-
   return (
-    <div className="jw-checkbox">
-      <input
-        id={fieldId}
-        name={name}
-        value={value}
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        aria-invalid={validationMessage ? true : undefined}
-        aria-busy={loading || undefined}
-        aria-describedby={describedBy.length > 0 ? describedBy.join(" ") : undefined}
-        onChange={(event) => {
-          if (loading) return
-          onCheckedChange(event.target.checked)
-        }}
-      />
-      <label htmlFor={fieldId}>{label}</label>
-      {help ? <p id={helpId} data-message="help">{help}</p> : null}
-      {validationMessage ? <p id={validationId} data-message="validation">{validationMessage}</p> : null}
-      {operationMessage ? <p id={operationId} data-message="operation">{operationMessage}</p> : null}
-    </div>
+    <input
+      className={cx("jw-checkbox", className)}
+      id={id}
+      name={name}
+      value={value}
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      aria-label={accessibleName}
+      aria-invalid={invalid}
+      aria-busy={loading || undefined}
+      aria-describedby={describedBy}
+      data-checked={checked ? "true" : "false"}
+      data-disabled={disabled ? "true" : undefined}
+      data-loading={loading ? "true" : undefined}
+      data-invalid={invalid ? "true" : undefined}
+      onChange={(event) => {
+        if (loading) return
+        onCheckedChange(event.target.checked)
+      }}
+    />
   )
 }

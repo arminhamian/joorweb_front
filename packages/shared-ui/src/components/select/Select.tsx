@@ -1,5 +1,4 @@
-import "./Select.css"
-import { useId } from "react"
+import { cx } from "../class-names.ts"
 
 export interface SelectOption {
   value: string
@@ -8,66 +7,58 @@ export interface SelectOption {
 }
 
 export interface SelectProps {
-  label: string
   value: string
   onChange: (value: string) => void
   options: readonly SelectOption[]
-  help?: string
-  validationMessage?: string
-  operationMessage?: string
   disabled?: boolean
   loading?: boolean
   name?: string
+  id?: string
+  "aria-describedby"?: string
+  "aria-invalid"?: boolean | "true" | "false"
+  "aria-label"?: string
+  /** Attaches page CSS. It does not change behavior. */
+  className?: string
 }
 
-/** One option from a list the caller supplies. It has no text search. */
+/** One option from a list the caller supplies. It has no text search and no label of its own. */
 export function Select({
-  label,
   value,
   onChange,
   options,
-  help,
-  validationMessage,
-  operationMessage,
   disabled = false,
   loading = false,
   name,
+  id,
+  className,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
+  "aria-label": accessibleName,
 }: SelectProps) {
-  const fieldId = useId()
-  const helpId = useId()
-  const validationId = useId()
-  const operationId = useId()
-  const describedBy = [
-    help ? helpId : undefined,
-    validationMessage ? validationId : undefined,
-    operationMessage ? operationId : undefined,
-  ].filter((id): id is string => id !== undefined)
-
   return (
-    <div className="jw-select">
-      <label htmlFor={fieldId}>{label}</label>
-      <select
-        id={fieldId}
-        name={name}
-        value={value}
-        disabled={disabled}
-        aria-invalid={validationMessage ? true : undefined}
-        aria-busy={loading || undefined}
-        aria-describedby={describedBy.length > 0 ? describedBy.join(" ") : undefined}
-        onChange={(event) => {
-          if (loading) return
-          onChange(event.target.value)
-        }}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value} disabled={option.disabled}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      {help ? <p id={helpId} data-message="help">{help}</p> : null}
-      {validationMessage ? <p id={validationId} data-message="validation">{validationMessage}</p> : null}
-      {operationMessage ? <p id={operationId} data-message="operation">{operationMessage}</p> : null}
-    </div>
+    <select
+      className={cx("jw-select", className)}
+      id={id}
+      name={name}
+      value={value}
+      disabled={disabled}
+      aria-label={accessibleName}
+      aria-invalid={invalid}
+      aria-busy={loading || undefined}
+      aria-describedby={describedBy}
+      data-disabled={disabled ? "true" : undefined}
+      data-loading={loading ? "true" : undefined}
+      data-invalid={invalid ? "true" : undefined}
+      onChange={(event) => {
+        if (loading) return
+        onChange(event.target.value)
+      }}
+    >
+      {options.map((option) => (
+        <option key={option.value} value={option.value} disabled={option.disabled}>
+          {option.label}
+        </option>
+      ))}
+    </select>
   )
 }

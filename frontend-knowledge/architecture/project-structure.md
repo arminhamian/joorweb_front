@@ -51,6 +51,10 @@ joorweb/
 
 The applications do not import from one another. A workflow used only by one application stays in that application. A capability moves into a shared package only when it is genuinely reusable and has a clear owner.
 
+### Current login page
+
+Unified Login is one page. Platform Admin Login and Store Admin Login are two contexts of that page. The record is [unified-login.md](../applications/unified-login.md). The current component is `src/components/PanelLogin/PanelLogin.tsx` in the root Vite package `joorweb`. The dev URL is `http://localhost:5173/login`. That host is separate from `panel.joorweb.com` and from a store domain. This layout does not add a fifth application.
+
 ## 4. Internal application structure
 
 The following is the standard starting layout for each application. Framework-required files remain at the locations required by Next.js or Vite. Add a folder only when the application has a real need for it; do not create empty folders for symmetry.
@@ -124,7 +128,7 @@ packages/ui/
 └── tsconfig.json
 ```
 
-A component is shared because more than one application needs the same responsibility and behavior, not merely because it could theoretically be reused. App-specific workflow patterns remain in the owning app. The package consumes shared design tokens; it does not define a second private brand palette.
+A component is shared because more than one application needs the same responsibility and behavior, not merely because it could theoretically be reused. App-specific workflow patterns remain in the owning app. The package consumes shared design tokens; it does not define a second private brand palette. Catalog components are headless. The law is in [frontend-architecture.md](frontend-architecture.md) section 2.5. The page owns the visual.
 
 ### 5.2 `packages/design-tokens`
 

@@ -2,7 +2,7 @@
 
 This file records the Company Website as it is implemented in `apps/website`. It is not a second design system. It does not change `design-system/token-taxonomy/approved-decisions.md`, `packages/design-tokens`, or the shared token taxonomy. The landing palette below is website-specific. It is not Enterprise Blue, and it is not mapped onto semantic tokens.
 
-`packages/shared-ui` is a dependency of this app. The landing paints shared controls with website CSS variables (`--g` and the header, switch, badge, and icon-button variables). Shared UI does not contain the landing palette, neon, glass, gradients, glow, or motion. Semantic tokens still have no mappings. Catalog status is unchanged.
+`packages/shared-ui` is a dependency of this app. The landing imports `NavigationMenu`, `IconButton`, `Button`, `Switch`, and `Badge`. It does not import `TextInput`, `Tabs`, `SectionHeader`, `ProgressIndicator`, or `Tooltip`. How those five are used, and why the other controls stayed in the website, is Shared UI consumption. Shared UI does not contain the landing palette, neon, glass, gradients, glow, or motion. Semantic tokens still have no mappings. Catalog status is unchanged.
 
 Sources: `apps/website/src/app/layout.tsx`, `apps/website/src/app/page.tsx`, `apps/website/src/components/LandingPage.tsx`, `apps/website/src/styles/global.css`, `apps/website/src/styles/iransans.css`, `apps/website/src/content/landing-document.ts`, `apps/website/src/landing/theme.ts`, `apps/website/src/landing/motion.ts`, `apps/website/src/landing/reduced.ts`, `apps/website/src/landing/tilt.ts`, `apps/website/src/landing/migrate.ts`, `apps/website/src/landing/format.ts`, and every component from `apps/website/src/components/Preloader` through `apps/website/src/components/Footer` with its CSS.
 
@@ -46,7 +46,7 @@ From `apps/website/package.json`, package name `@joorweb/website`:
 | `typecheck` | `tsc --noEmit` |
 | `lint` | `oxlint` |
 
-There is no `start` script. Dependencies used by the page are `gsap` 3.12.5, `lenis` 1.1.13, `next` 16.4.6, `react` and `react-dom`. `next.config.ts` sets `output: 'standalone'`. No other app’s scripts belong to this page.
+There is no `start` script. Dependencies used by the page are `@joorweb/shared-ui` (`workspace:*`), `gsap` 3.12.5, `lenis` 1.1.13, `next` 16.4.6, `react` and `react-dom`. `next.config.ts` sets `output: 'standalone'` and `transpilePackages: ['@joorweb/shared-ui']`. No other app’s scripts belong to this page.
 
 ## Visual identity
 
@@ -68,7 +68,7 @@ From `apps/website/src/styles/global.css` `:root`:
 | `--c` | `#ff4d6d` | rgb(255, 77, 109) |
 | `--g` | `linear-gradient(120deg, #7c6cff, #c04cf2 50%, #ff3d7f)` | stops rgb(124, 108, 255), rgb(192, 76, 242), rgb(255, 61, 127) |
 
-`--p`, `--p2`, `--m`, and `--c` are declared and are not referenced by the landing rules below. The painted brand gradient is `--g`. Do not treat the unused variables as a semantic scale.
+`--p`, `--p2`, and `--m` are declared on `:root` and are not referenced by a landing rule. `:root` also declares `--c: #ff4d6d`. `WhiteLabel.css` does reference `var(--c)` on `.u-brands button`. Each preset button sets its own `--c` to that brand’s first color, so the painted dot is the inline value, not the `:root` value. The custom name field is a `label`, not one of those buttons. The painted brand gradient is `--g`. Do not treat these variables as a semantic scale.
 
 Body text is `#f4f2ff`, rgb(244, 242, 255), on `--bg`, line-height 1.85. Other recurring dark colors, all from the cited CSS:
 
@@ -250,8 +250,6 @@ When motion is reduced, `html` gets class `rm`, every flow scene and grow panel 
 
 When motion is allowed:
 
-When motion is allowed:
-
 - Header: from `y: -80`, opacity 0, to rest, duration 1s, delay 0.3s.
 - `.hr` (hero pill, heading, lead, phone, demo): from `y: 50`, opacity 0, blur 8px, stagger 0.1s, duration 1.1s, ease `power4.out`, delay 0.15s.
 - `.x-aurora`: `yPercent: 20` scrubbed while `#j5-hero` goes from `top top` to `bottom top`.
@@ -297,7 +295,7 @@ Specified under Animation architecture. It is not a section. It stays mounted fo
 
 Fixed `top: 0; right: 0; left: 0`, `z-index: 50`, padding `12px 0`, transition 0.35s. After `scrollY > 30`, class `sc`: background `#07060dcc`, `backdrop-filter: blur(18px)`, bottom border `1px solid var(--line)`, padding `8px 0`. Row gap 34px. Logo links to `#`: mark `ج` plus the word `جوروب`.
 
-Nav is `NavigationMenu` from `@joorweb/shared-ui`, label `اصلی`. Links still come from `navLinks`: `#j5-reveal` سیستم, `#j5-flow` جریان کالا, `#j5-arms` بازوها, `#j5-grow` مقیاس, `#u-mig` مهاجرت, `#u-wl` نمایندگی, `#pricing` تعرفه‌ها. Gap is `--jw-navigation-menu-gap: 26px`. Link color is `--jw-navigation-menu-foreground: #cfcbe8` (light theme `#3d3a5c`). The underline stays a 2px `--g` bar in `Header.css`. A link click calls `onClick` and closes the menu. None of the links set `current`.
+Nav is `NavigationMenu` from `@joorweb/shared-ui`, label `اصلی`. Links still come from `navLinks`: `#j5-reveal` سیستم, `#j5-flow` جریان کالا, `#j5-arms` بازوها, `#j5-grow` مقیاس, `#u-mig` مهاجرت, `#u-wl` نمایندگی, `#pricing` تعرفه‌ها. The link gap is `--jw-navigation-menu-gap: 26px` on the `ul`. `nav` also sets `gap: 26px`, and the `nav` has one child, so that gap does not separate the links. Dark link color is `--jw-navigation-menu-foreground: #cfcbe8`. `.jw-navigation-menu a` beats `nav a`, so that variable is what paints the dark link. Light theme sets the same variable to `#3d3a5c` and also sets `[data-theme=light] nav a { color: #3d3a5c }`, which beats the shared selector. The underline stays a 2px `--g` bar in `Header.css`. A link click calls `onClick` and closes the menu. None of the links set `current`.
 
 Actions gap 10px: glass link `ورود` with `href="#ورود"` and `preventDefault` (it does not navigate), neon link `شروع رایگان` to `#cta`, theme button, and `IconButton` `منو` with `icon="menu"` and the graphic `☰`. The glass and neon controls stay anchors because `Button` is not a link. The theme control stays a website button: `aria-label="تغییر تم"`, `title="تم روشن/تیره"`, dark `☀️`, light `🌙`. `IconButton` has no title and no tooltip prop, so that hover title would be lost. The theme click calls `toggleTheme()` and then `refreshMotion()`. Header does not import GSAP. Theme button is 40×40, radius 12px, border `#ffffff22`, background `#ffffff10`, and rotates 20deg on hover.
 
@@ -389,7 +387,7 @@ Reduced motion freezes the stock number at 29. Light card colors are in `Arms.cs
 
 ## 9. Standards
 
-`apps/website/src/components/Standards/Standards.tsx`, `Standards.css`. Section `#j5-std`. `Badge` texts `IFRS`, `FIFO`, `میانگین موزون`: padding `8px 20px`, radius 99px, border `#c4b5fd55`, background `#7c6cff14`, weight 700, letter-spacing 1px, shadow `0 0 30px -10px #7c6cff`, gap 12px. Title `حسابداری استاندارد، نه تقریبی`.
+`apps/website/src/components/Standards/Standards.tsx`, `Standards.css`. Section `#j5-std`. `Badge` texts `IFRS`, `FIFO`, `میانگین موزون`: padding `8px 20px`, radius 99px, border `#c4b5fd55`, background `#7c6cff14`, weight 700, letter-spacing 1px, shadow `0 0 30px -10px #7c6cff`, gap 12px. Dark `.j5-badges .jw-badge` sets `--jw-badge-background` and `--jw-badge-border`. It does not set `--jw-badge-foreground`. `Badge.css` reads `color: var(--jw-badge-foreground)` with no fallback. Light theme sets `--jw-badge-foreground: #4c1d95` and `color: #4c1d95`. Title `حسابداری استاندارد، نه تقریبی`.
 
 Panel padding 26px, radius 30px, columns `.9fr 1.1fr`, gap 20px, the shared dark card gradient and `var(--line)`. Lots: `خریدهای انبار`, then `بچ ۱` `۱۰ عدد × ۱۰۰ هزار ت` and `بچ ۲` `۱۰ عدد × ۱۲۰ هزار ت`. Lot row padding `12px 16px`, radius 14px, background `#ffffff08`, border `#ffffff12`, 14px. Batch prices are `#a5b4fc` and `#f9a8d4`. Slider label `تعداد فروش`, default 15, min 1, max 20, `accent-color: #c04cf2`, `direction: rtl`. Output weight 700, `#fff`.
 
@@ -467,7 +465,7 @@ Feature cards, 2 columns, gap 12px, padding 18px, radius 22px, the dark card gra
 
 `apps/website/src/components/Pricing/Pricing.tsx`, `Pricing.css`, plans in `apps/website/src/content/landing-document.ts`. Section `#pricing`. Title `تعرفه به اندازهٔ کسب‌وکارت`. Toggle row margin `-20px 0 50px`, gap 14px. Labels ماهانه and سالانه. The yearly `Badge` `۲ ماه رایگان` is 12px, background `#22c55e22`, text `#4ade80`, padding `2px 8px`, radius 8px. Switch 58×30, radius 99px, border `#ffffff26`, background `#ffffff10`. Knob 22px, `top: 3px; right: 4px`, `--g`. `.on` moves it to `right: 30px`.
 
-`.plans` would be 3 columns. This section also has `.j5-plans`, which sets 4 columns and card padding `28px 22px`. Gap 22px. Card radius 28px, `linear-gradient(160deg, #16132a, #0e0c19)`, border `var(--line)`. Hover radial is 400px `#c04cf22a`. Name 22px. Description `--mut`. Price margin `18px 0`. The four-column price is 28px weight 700. The unit `تومان / ماه` or `تومان / سال` is `--mut` with `margin-right: 6px`. Features  `#ddd8f5`, check `#ff7aa8` with `margin-left: 10px`. Button is full width, `انتخاب پلن`, linking to `#cta`. The hot plan uses glass or neon: hot is neon.
+The `Switch` label `تغییر دوره` is the button text. `Pricing.css` sets `color: transparent` and `--jw-switch-foreground: transparent`, so the words are not painted. The 22px knob is `.tog .jw-switch::before` in that file. Shared `Switch.css` does not draw a thumb. `.plans` would be 3 columns. This section also has `.j5-plans`, which sets 4 columns and card padding `28px 22px`. Gap 22px. Card radius 28px, `linear-gradient(160deg, #16132a, #0e0c19)`, border `var(--line)`. Hover radial is 400px `#c04cf22a`. Name 22px. Description `--mut`. Price margin `18px 0`. The four-column price is 28px weight 700. The unit `تومان / ماه` or `تومان / سال` is `--mut` with `margin-right: 6px`. Features  `#ddd8f5`, check `#ff7aa8` with `margin-left: 10px`. Button is full width, `انتخاب پلن`, linking to `#cta`. The hot plan uses glass or neon: hot is neon.
 
 Yearly price is the monthly number times 10, then `moneyThousands`. Monthly numbers are 390, 890, 1890, and 3490, rendered as `۳۹۰٬۰۰۰` and so on.
 
@@ -549,11 +547,157 @@ Not implemented. Do not invent a destination or a handler:
 - `#j5tabi` has no behavior.
 - English copy and an LTR layout are not implemented.
 
+## Shared UI consumption
+
+This is the usage map. Props below are the ones the landing passes. Unlisted props keep the component default. These names are the current structure. They are not an approved API. Status stays Proposed or Open, as the catalog already records. No semantic token id is assigned here.
+
+Imports from `@joorweb/shared-ui`, and nothing else from that package:
+
+| Export | Consumer | Section |
+| --- | --- | --- |
+| `NavigationMenu` | `apps/website/src/components/Header/Header.tsx` | Header |
+| `IconButton` | `Header.tsx`, `apps/website/src/components/Hero/Hero.tsx` | Header menu, hero microphone |
+| `Button` | `apps/website/src/components/PhoneForm/PhoneForm.tsx`, `apps/website/src/components/Footer/Footer.tsx` | Hero, CTA, and white label through `PhoneForm`; newsletter in the footer |
+| `Switch` | `apps/website/src/components/Pricing/Pricing.tsx` | Pricing period |
+| `Badge` | `Pricing.tsx`, `apps/website/src/components/Standards/Standards.tsx` | Hot plan, yearly note, standards categories |
+
+`TextInput`, `Tabs`, `SectionHeader`, `ProgressIndicator`, `Tooltip`, `Spinner`, `Icon`, `Label`, `Avatar`, `Checkbox`, `Radio`, `Select`, `Combobox`, `Textarea`, `Separator`, and `Skeleton` are not imported by `apps/website`. `Icon` and `Spinner` render only when `IconButton` renders them. The landing never sets `loading` on `IconButton`, so `Spinner` is not shown.
+
+### How the variables connect
+
+Shared stylesheets that still ship set `font: inherit` and read `--jw-*`. They do not assign a landing color. A missing variable does not become a color. Where one of those stylesheets writes a fallback, it is the fallback in that file. Button is headless and ships no stylesheet. The website paints its submit controls on `.phone .jw-button` in `apps/website/src/components/PhoneForm/PhoneForm.css`. The website does not add a fallback that the remaining shared stylesheets do not already have.
+
+`--g` is the landing gradient in `apps/website/src/styles/global.css` `:root`. It is not a semantic token.
+
+`PhoneForm.css` sets the button variables on the form, which is the ancestor:
+
+```css
+.phone {
+  --jw-button-foreground: #fff;
+  --jw-button-background: var(--g);
+  --jw-button-primary-foreground: #fff;
+  --jw-button-primary-background: var(--g);
+  --jw-button-hover-background: var(--g);
+  --jw-button-pressed-background: var(--g);
+}
+```
+
+`.phone .jw-button` also sets `color: #fff` and `background: var(--g)`. That selector beats `.jw-button[data-weight="primary"]`. Hover sets `background: var(--g)` again on `.phone .jw-button:hover`. The landing does not set `--jw-button-border`, `--jw-button-focus-outline`, or the disabled and loading variables.
+
+`Header.css` sets these variables on `.hact .jw-icon-button:has([data-icon="menu"])`. The same rule also sets `display`, `background: none`, `border: 0`, `color: #fff`, and `font-size: 26px`.
+
+```css
+.hact .jw-icon-button:has([data-icon="menu"]) {
+  --jw-icon-button-foreground: #fff;
+  --jw-icon-button-tertiary-foreground: #fff;
+  --jw-icon-button-background: transparent;
+  --jw-icon-button-tertiary-background: transparent;
+}
+```
+
+That rule does not set `--jw-icon-button-hover-background`. Shared `IconButton.css` then uses `var(--jw-icon-button-hover-background, var(--jw-icon-button-background))`. Light theme changes the two foreground variables to `#17142e`.
+
+`Hero.css` sets the microphone variables on `.x-input .jw-icon-button`: `--jw-icon-button-foreground` and `--jw-icon-button-tertiary-foreground` are `#fff`, `--jw-icon-button-background` and `--jw-icon-button-tertiary-background` are `#ffffff14`, and `--jw-icon-button-hover-background` is `#ffffff26`. The same rule also sets `background` and `color`. Voice mode, `.x-console.voice .x-input .jw-icon-button`, sets the two background variables and `background` to `var(--g)`. Light theme’s idle rule sets the foreground variables to `#17142e` and the background variables to `#fff`. The voice rule has four classes, so it still wins over that idle light rule for the background variables. The light voice rule sets only the two foreground variables to `#fff`.
+
+`Header.css` sets `--jw-navigation-menu-gap: 26px` and `--jw-navigation-menu-foreground: #cfcbe8` on `nav`. Light theme sets the foreground variable to `#3d3a5c`. The dark cascade is in section 3. These are the only navigation-menu variables the landing sets. It does not set the background, border, hover, pressed, current, disabled, or focus-outline variables.
+
+`Pricing.css` sets the switch variables on `.tog .jw-switch`:
+
+```css
+.tog .jw-switch {
+  --jw-switch-foreground: transparent;
+  --jw-switch-background: #ffffff10;
+  --jw-switch-border: #ffffff26;
+  --jw-switch-checked-background: #ffffff10;
+}
+```
+
+Light theme sets background and checked-background to `#fff` and the border to `#1e1a4a1c`. Checked and unchecked tracks are the same value. The move is the `::before` thumb, from `right: 4px` to `right: 30px` when `[aria-checked="true"]`. The landing does not set the switch gap, hover, pressed, focus, disabled, or loading variables.
+
+Badge variables the landing does set:
+
+| Place | File | Variables |
+| --- | --- | --- |
+| Yearly note | `Pricing.css` `.tog .jw-badge` | `--jw-badge-foreground: #4ade80`, `--jw-badge-background: #22c55e22`. Light: `#15803d` and `#dcfce7`. |
+| Hot plan | `Pricing.css` `.plan .jw-badge` | `--jw-badge-foreground: #fff`, `--jw-badge-background: var(--g)`. |
+| Standards | `Standards.css` `.j5-badges .jw-badge` | Dark: `--jw-badge-background: #7c6cff14`, `--jw-badge-border: #c4b5fd55`. No foreground variable. Light: foreground `#4c1d95`, background `#ffffffcc`, border `#c4b5fd`. |
+
+`.tog .jw-badge` and the light standards rule also set `color` to the same hex as the foreground variable. `.plan .jw-badge` does not set `color`; it sets the foreground variable.
+
+### NavigationMenu
+
+`Header.tsx` passes `label="اصلی"`, `open={open}`, and one item per `navLinks` entry. Each item is `{ href, label, onClick: () => setOpen(false) }`. `current` and `disabled` are not passed. The component puts `label` on `aria-label`, and `open` true sets `data-open="true"`. `onClick` does not call `preventDefault`, so the `href` still navigates. None of the items are the current page.
+
+The menu `IconButton` toggles `open`. At `max-width: 1000px`, `Header.css` hides `nav` until `[data-open="true"]`, then shows it as a column, `background: #0d0b18f5`, padding 20px. Above that query the base rule is `nav { display: flex }`, so `data-open` does not hide the row. The links are keyboard links. The component does not add arrow-key behavior.
+
+### IconButton
+
+Both calls use `weight="tertiary"`, default `type="button"`, and no `intent`, `disabled`, `loading`, or `aria-describedby`.
+
+| Place | `accessibleName` | `icon` | `children` | `onClick` |
+| --- | --- | --- | --- | --- |
+| Header | `منو` | `menu` | `☰` | toggles `open` |
+| Hero input | `حالت صوتی` | `microphone` | `🎙` | `toggleVoice` |
+
+`accessibleName` is `aria-label`. `Icon` stores `icon` on `data-icon` and sets `aria-hidden="true"`. The visible mark is `children`, not a library glyph. `lucide-react` is not imported. The header button is shown only inside `max-width: 1000px`, by `.hact .jw-icon-button:has([data-icon="menu"])`. The microphone is a 44×44 circle in `.x-input` and is not inside that `:has` rule. Voice mode adds the `::after` ring in `Hero.css`. Neither button has `title`. The theme button is not an `IconButton`.
+
+### Button
+
+`PhoneForm.tsx` renders `<Button weight="primary" type="submit">`. The label is `کد ارسال شد ✓` after a match, otherwise the `button` prop: `شروع رایگان` in Hero and CTA, `نماینده شو` in white label. CTA uses the default class `phone`. Hero adds `hr`. White label uses `phone u-wform`. No `onClick`, `intent`, `disabled`, `loading`, or `aria-describedby`. The form `onSubmit` calls `preventDefault`. `toAsciiDigits` then tests `^09\d{9}$`. A miss adds class `err` on the input. A hit sets local state. Nothing is posted.
+
+`Footer.tsx` uses the same `weight="primary"` and `type="submit"` inside `<form className="phone sm">`. The label is `عضویت`, then `✓` after submit. The input placeholder is `ایمیل`. There is no pattern check and no request.
+
+`PhoneForm.css` gives `.phone .jw-button` padding `12px 24px`, radius 14px, weight 700, and the neon shadow. `.phone.sm .jw-button` uses padding `8px 14px`. At `max-width: 600px`, `.phone .jw-button` padding is `11px 14px`. The form stays a row at every listed width. That is from the stylesheet.
+
+### Switch
+
+`Pricing.tsx`: `<Switch label="تغییر دوره" checked={yearly} onCheckedChange={setYearly} />`. `disabled` and `loading` are not passed. The component renders a `button` with `type="button"`, `role="switch"`, and `aria-checked`. The label text is the accessible name. `Pricing.css` makes that text transparent and draws the thumb. Changing it sets `yearly`. The shown price is `plan.price` or `plan.price * 10`, then `moneyThousands`. The unit is `تومان / ماه` or `تومان / سال`. The effect calls `bindTilt` again because the cards re-render. The control does not submit a form.
+
+### Badge
+
+`children` is the only prop. The component renders a `span` with class `jw-badge`. It is not a button and it does not take focus.
+
+| Text | Where | Position from the stylesheet |
+| --- | --- | --- |
+| `۲ ماه رایگان` | inside the سالانه span in `.tog` | static, 12px |
+| `پیشنهاد ما` | first child of `.plan.hot` | `.plan .jw-badge` is absolute `top: 18px; left: 18px` |
+| `IFRS`, `FIFO`, `میانگین موزون` | `.j5-badges` in Standards | flex row, gap 12px, wrap |
+
+`.plan .jw-badge` is scoped to `.plan`, so the yearly note and the standards badges are not absolutely positioned by that rule.
+
+### What stayed in the website
+
+- Glass `ورود` and neon `شروع رایگان` in the header, and `انتخاب پلن` on each plan, are `<a class="btn glass">` or `<a class="btn neon">`. `Button` is a `button` and has no `href`. `ورود` calls `preventDefault`. The plan links go to `#cta`. Hot plans use `neon`. The others use `glass`. Those classes are `global.css`, not shared CSS.
+- The theme control is `<button class="j5-theme" title="تم روشن/تیره" aria-label="تغییر تم">`. `IconButton` has no `title` prop. `Tooltip` keeps its text in the document, so it would show `تم روشن/تیره` without hover. The landing does not use it.
+- The phone field is `<input type="tel" inputMode="numeric" placeholder="شماره موبایل" maxLength={11}>` with no `<label>`. `TextInput` requires `label`, renders `Label`, and does not test `^09\d{9}$`. `type="tel"` on `TextInput` only selects a keypad. The newsletter input and the white-label name input (`type="text"`) and color input (`type="color"`) are not telephone fields.
+- Grow tabs are `<button type="button">` inside `.j5-tabs`. The selected button gets class `on`. Inactive `.j5-g` panels stay in the document at opacity 0. `html.rm` shows every panel. `Tabs` sets `role="tab"`, hides the unselected panel with `hidden`, and does not render that panel’s content. The empty `i#j5tabi` has no CSS.
+- Section titles are `span.tag` plus `h2.ttl`, often with `span.grad` and class `rv`. `SectionHeader` can compose `title` inside a heading at `level`, and it adds no page class. It does not supply `.tag`, `.grad`, `.ttl`, or the motion class. The landing does not import it.
+- Percentage bars are widths: preloader `#pfill`, migration `#uprog`, and the standards `.j5-split i` elements. `ProgressIndicator` takes `label` only, renders `role="status"`, and has no percentage prop.
+- FAQ rows are a website `button` plus a div whose `maxHeight` is set to `scrollHeight`. No shared component is a disclosure.
+- Glow and thread are overlays. Glow follows the pointer when `(hover: none)` is false. Thread is an empty SVG whose path is computed in `motion.ts`. No shared component draws either.
+- Pricing period math, `bindTilt`, and the plan anchors stay in `Pricing.tsx`. Only the switch and the two badges are shared.
+
+### Widths from the stylesheet
+
+These notes are read from the media queries. They are not a browser pass. `.wrap` is `max-width: 1240px` and `padding: 0 22px` at every width below. The header menu breakpoint is `max-width: 1000px` in `Header.css`. There is no shared breakpoint token.
+
+At 1440px none of `max-width: 1250px`, `1200px`, `1100px`, `1000px`, or `600px` match. `min-width: 1001px` does. The nav is a row. The menu `IconButton` stays `display: none`. Glass and neon header links are shown. The hero grid is `1fr 1.1fr`. The demo is `1fr 200px`. Plans are 4 columns. `.sec` padding is `110px 0`.
+
+At 1024px, `max-width: 1250px` and `max-width: 1100px` match. `max-width: 1000px` does not, and `min-width: 1001px` does. The header stays the desktop row, so the menu button stays hidden and both header links stay shown. The hero copy and the demo stay two columns. The demo itself becomes one column under `.u-demo`. Its action cards are a wrapping row (`flex: 1 1 170px`), not the absolute cards in the `max-width: 1200px` and `min-width: 1001px` rule, because `.u-demo .x-acts` wins. Plans are 2 columns. Flow, arms, standards, grow, migration, white label, and the footer still use the rules that change only at 1000px or 600px.
+
+At 768px, `max-width: 1000px` matches and `max-width: 600px` does not. The nav is hidden until `data-open="true"`, then a column. The menu `IconButton` is `display: block`. Glass `ورود` is hidden. Neon `شروع رایگان` stays. `.hrow` is `space-between`. The hero grid is one column. Flow is one column, its step list is hidden, and its scenes are in normal flow. Arms are 2 columns. Standards, the grow panel, migration, and white label are one column. Plans are 2 columns. The footer is 2 columns. Grow tab buttons keep `10px 18px`. `.sec` padding stays `110px 0`.
+
+At 375px, `max-width: 600px` matches. The neon header link is hidden too. `.sec` padding is `80px 0` and `.lead` is 16px. The phone button padding is `11px 14px`. Hero padding-top is 100px. The console min-height is 340px, padding 14px, radius 24px. `.x-acts { flex-direction: column }` loses to `.u-demo .x-acts`, so those cards stay a wrapping row with `flex: 1 1 170px`. Arms, plans, and the footer are 1 column. Grow panel padding is 20px and its tab buttons are 13px with padding `8px 10px`. The white-label aside is `display: none`. Standards panel padding is 20px. Migration savings stay 2 columns.
+
+### Left open
+
+Button, Icon Button, Text Input, Switch, Spinner, Tabs, Navigation Menu, Progress Indicator, Section Header, and Badge stay Proposed. Design readiness stays Needs Review. Separator, Avatar, Skeleton, and Tooltip stay Open. Exact prop names stay Open / Needs Review. The icon glyph source stays Open. Whether Selected names the current navigation item stays Open. Tab arrow keys stay unlisted, and the landing does not add them. No semantic mapping is created.
+
 ## Inventory
 
 Types match the landing audit. A is a page section. B is a control whose job already exists in the 90-row catalog. C is website visual identity. D is a utility and is not a catalog row.
 
-Consumed from `@joorweb/shared-ui`, with the landing look left in website CSS:
+The usage map is Shared UI consumption. Consumed from `@joorweb/shared-ui`, with the landing look left in website CSS:
 
 - `NavigationMenu` for the header links.
 - `IconButton` for the header menu and the hero microphone. The graphic is the existing emoji, passed as `children`. `lucide-react` is not installed.
@@ -597,7 +741,7 @@ Left website-specific because the shared API or behavior does not match:
 - Weight 900 is not requested. Faces stop at 700. Do not add a 900 file. Weights 200 and 300 are installed and unused by these rules.
 - Link destinations that are missing stay missing: `ورود` is prevented, footer and social anchors have no `href`, phone and newsletter do not submit.
 - Direction is RTL only. Style uses physical `left` and `right`. There is no LTR sheet.
-- `--p`, `--p2`, `--m`, and `--c` are declared in `:root` and are not referenced by the landing rules below.
+- `--p`, `--p2`, and `--m` are declared on `:root` and are not referenced. `--c` is referenced by `WhiteLabel.css`, and the preset buttons shadow it with their own `--c`.
 - The thread path is measured from live section heights. It is not stored.
 - Hero wave height uses `Math.random` and has no single rest height.
 - `#j5tabi` has no style.

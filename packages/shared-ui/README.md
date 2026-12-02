@@ -78,6 +78,8 @@ import { Button, IconButton, Switch, TextInput } from "@joorweb/shared-ui"
 
 Prop names are the current structure. Specs still mark exact names Open / Needs Review. Do not treat this example as an approved API.
 
+`apps/website` is one consumer. It sets `--jw-*` in its own stylesheets. The landing values and which components that app actually renders are in `frontend-knowledge/applications/website.md`. This package does not store those values.
+
 A consumer can set the component properties on an ancestor:
 
 ```css

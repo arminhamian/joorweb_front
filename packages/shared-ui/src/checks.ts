@@ -1,9 +1,13 @@
+import { runCatalogChecks } from "./checks-catalog.ts"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { Avatar } from "./components/avatar/Avatar.tsx"
 import { Badge } from "./components/badge/Badge.tsx"
 import { Button } from "./components/button/Button.tsx"
 import { Checkbox } from "./components/checkbox/Checkbox.tsx"
+import { FormField } from "./components/form-field/FormField.tsx"
+import { PasswordInput } from "./components/password-input/PasswordInput.tsx"
+import { ValidationMessage } from "./components/validation-message/ValidationMessage.tsx"
 import { Combobox } from "./components/combobox/Combobox.tsx"
 import { IconButton } from "./components/icon-button/IconButton.tsx"
 import { Label } from "./components/label/Label.tsx"
@@ -14,8 +18,9 @@ import { SectionHeader } from "./components/section-header/SectionHeader.tsx"
 import { Select } from "./components/select/Select.tsx"
 import { Separator } from "./components/separator/Separator.tsx"
 import { Skeleton } from "./components/skeleton/Skeleton.tsx"
+import { Spinner } from "./components/spinner/Spinner.tsx"
 import { Switch } from "./components/switch/Switch.tsx"
-import { Tabs } from "./components/tabs/Tabs.tsx"
+import { nextEnabledTab, Tabs } from "./components/tabs/Tabs.tsx"
 import { Textarea } from "./components/textarea/Textarea.tsx"
 import { TextInput } from "./components/text-input/TextInput.tsx"
 import { Tooltip } from "./components/tooltip/Tooltip.tsx"
@@ -33,6 +38,18 @@ export function runChecks(): void {
   assert(button.includes('data-weight="primary"'), "button weight")
   assert(button.includes(">Save<"), "button name")
   assert(!button.includes("disabled"), "resting button is enabled")
+  assert(!button.includes("style="), "button has no inline style")
+
+  const pageButton = renderToStaticMarkup(
+    createElement(Button, { weight: "primary", className: "panel-submit", children: "Go" }),
+  )
+  assert(pageButton.includes('class="jw-button panel-submit"'), "button page class")
+
+  const spinner = renderToStaticMarkup(createElement(Spinner, { accessibleName: "Saving", className: "wait" }))
+  assert(spinner.includes('class="jw-spinner wait"'), "spinner page class")
+  assert(spinner.includes('role="status"'), "spinner status")
+  assert(spinner.includes('aria-label="Saving"'), "spinner name")
+  assert(!spinner.includes("style="), "spinner has no inline style")
 
   const loadingButton = renderToStaticMarkup(
     createElement(Button, { weight: "secondary", intent: "destructive", loading: true, children: "Wait" }),
@@ -64,46 +81,42 @@ export function runChecks(): void {
 
   const input = renderToStaticMarkup(
     createElement(TextInput, {
-      label: "Name",
       value: "Ada",
       onChange: () => undefined,
-      help: "Shown name",
-      validationMessage: "Required",
-      operationMessage: "Network",
       readOnly: true,
-      loading: true,
+      error: true,
+      className: "field",
     }),
   )
   assert(input.includes('type="text"'), "text type")
-  assert(input.includes('dir="auto"'), "text direction")
-  assert(input.includes('aria-invalid="true"'), "validation state")
-  assert(input.includes("readonly"), "read only")
-  assert(input.includes('aria-busy="true"'), "text loading")
-  assert(input.includes(">Name<"), "text label")
-  assert(input.includes("Required"), "validation text")
-  assert(input.includes('data-message="operation"'), "operation text")
+  assert(input.includes('value="Ada"'), "controlled value")
+  assert(input.includes("readOnly"), "read only")
+  assert(input.includes('data-error="true"'), "error hook")
+  assert(input.includes('data-size="md"'), "size hook")
+  assert(input.includes('class="field"'), "page class")
+  assert(!input.includes("<label"), "text input has no label")
+  assert(!input.includes("style="), "text input has no inline style")
 
-  const operationOnly = renderToStaticMarkup(
-    createElement(TextInput, { label: "Name", value: "", onChange: () => undefined, operationMessage: "Later" }),
-  )
-  assert(!operationOnly.includes("aria-invalid"), "operation is not invalid")
+  const plain = renderToStaticMarkup(createElement(TextInput, { defaultValue: "Later" }))
+  assert(plain.includes('value="Later"'), "uncontrolled default")
+  assert(!plain.includes("aria-invalid"), "no implied invalid state")
 
   const tel = renderToStaticMarkup(
-    createElement(TextInput, { id: "phone", label: "Phone", type: "tel", value: "", onChange: () => undefined }),
+    createElement(TextInput, { id: "phone", type: "tel", value: "", onChange: () => undefined }),
   )
   assert(tel.includes('type="tel"'), "tel type")
   assert(tel.includes('id="phone"'), "caller id")
-  assert(tel.includes('for="phone"'), "label connection")
-  assert(tel.includes('class="jw-label"'), "shared label")
   assert(!tel.includes("pattern="), "no phone pattern")
 
   const off = renderToStaticMarkup(
-    createElement(Switch, { label: "Alerts", checked: false, onCheckedChange: () => undefined }),
+    createElement(Switch, { label: "Alerts", checked: false, className: "plan", onCheckedChange: () => undefined }),
   )
   assert(off.includes('role="switch"'), "switch role")
   assert(off.includes('aria-checked="false"'), "switch off")
   assert(off.includes('type="button"'), "switch keyboard control")
   assert(off.includes(">Alerts<"), "switch label")
+  assert(off.includes('class="jw-switch plan"'), "switch page class")
+  assert(off.includes('data-checked="false"'), "switch checked hook")
   assert(!off.includes('type="checkbox"'), "switch is not a checkbox")
 
   const on = renderToStaticMarkup(
@@ -189,62 +202,72 @@ export function runChecks(): void {
 
   const area = renderToStaticMarkup(
     createElement(Textarea, {
-      label: "Notes",
       value: "Long",
       onChange: () => undefined,
       readOnly: true,
-      validationMessage: "Too long",
+      "aria-invalid": true,
+      "aria-label": "Notes",
     }),
   )
   assert(area.includes("<textarea"), "textarea")
   assert(!area.includes("<input"), "textarea is not one line")
+  assert(!area.includes("<label"), "textarea has no label")
   assert(area.includes('dir="auto"'), "textarea direction")
   assert(area.includes('aria-invalid="true"'), "textarea validation")
 
   const box = renderToStaticMarkup(
     createElement(Checkbox, {
-      label: "Accept",
       checked: true,
       onCheckedChange: () => undefined,
-      validationMessage: "Required",
-      operationMessage: "Save failed",
+      "aria-invalid": true,
+      "aria-label": "Accept",
+      className: "choice",
     }),
   )
   assert(box.includes('type="checkbox"'), "checkbox")
+  assert(box.includes('class="jw-checkbox choice"'), "checkbox page class")
+  assert(box.includes('data-checked="true"'), "checkbox checked hook")
+  assert(box.includes('data-invalid="true"'), "checkbox invalid hook")
   assert(!box.includes('role="switch"'), "checkbox is not a switch")
+  assert(!box.includes("<label"), "checkbox has no label")
   assert(box.includes("checked"), "checkbox choice")
   assert(box.includes('aria-invalid="true"'), "checkbox validation")
-  assert(box.includes("Save failed"), "checkbox operation")
 
   const radio = renderToStaticMarkup(
-    createElement(Radio, { label: "Daily", name: "plan", value: "day", checked: true, onCheckedChange: () => undefined }),
+    createElement(Radio, {
+      name: "plan",
+      value: "day",
+      checked: true,
+      "aria-label": "Daily",
+      onCheckedChange: () => undefined,
+    }),
   )
   assert(radio.includes('type="radio"'), "radio")
   assert(radio.includes('name="plan"'), "radio group")
-  assert(radio.includes(">Daily<"), "radio name")
+  assert(radio.includes('aria-label="Daily"'), "radio name")
+  assert(!radio.includes("<label"), "radio has no label")
 
   const select = renderToStaticMarkup(
     createElement(Select, {
-      label: "City",
       value: "thr",
       onChange: () => undefined,
+      "aria-label": "City",
       options: [
         { value: "thr", label: "Tehran" },
         { value: "isf", label: "Isfahan" },
       ],
-      operationMessage: "Could not load",
     }),
   )
   assert(select.includes("<select"), "select")
   assert(select.includes(">Tehran<"), "select option text")
-  assert(!select.includes("aria-invalid"), "select operation is not invalid")
+  assert(!select.includes("<label"), "select has no label")
   assert(!select.includes('type="search"'), "select has no search")
 
   const combo = renderToStaticMarkup(
     createElement(Combobox, {
-      label: "City",
       value: "thr",
       onChange: () => undefined,
+      "aria-label": "City",
       options: [
         { value: "thr", label: "Tehran" },
         { value: "isf", label: "Isfahan" },
@@ -302,6 +325,193 @@ export function runChecks(): void {
   assert(named.includes('aria-label="Close"'), "icon button keeps its name beside a tooltip")
   assert(named.includes("aria-describedby="), "tooltip describes the icon button")
   assert(!named.includes('aria-label="Closes the panel"'), "tooltip does not replace the icon button name")
+
+  const pageLabel = renderToStaticMarkup(createElement(Label, { htmlFor: "city", className: "lbl", children: "City" }))
+  assert(pageLabel.includes('class="jw-label lbl"'), "label page class")
+
+  const pageRule = renderToStaticMarkup(createElement(Separator, { className: "rule" }))
+  assert(pageRule.includes('class="jw-separator rule"'), "separator page class")
+
+  const pageBadge = renderToStaticMarkup(createElement(Badge, { className: "count", children: "3" }))
+  assert(pageBadge.includes('class="jw-badge count"'), "badge page class")
+
+  const pageSkeleton = renderToStaticMarkup(createElement(Skeleton, { className: "block" }))
+  assert(pageSkeleton.includes('class="jw-skeleton block"'), "skeleton page class")
+
+  const pageAvatar = renderToStaticMarkup(
+    createElement(Avatar, { name: "Ada", imageSrc: "/ada.png", className: "who", classNames: { image: "pic", name: "nm" } }),
+  )
+  assert(pageAvatar.includes('class="jw-avatar who"'), "avatar page class")
+  assert(pageAvatar.includes('data-has-image="true"'), "avatar image hook")
+  assert(pageAvatar.includes('class="pic"'), "avatar image class")
+  assert(pageAvatar.includes('class="nm"'), "avatar name class")
+
+  const pageRadio = renderToStaticMarkup(
+    createElement(Radio, {
+      name: "plan",
+      value: "day",
+      checked: false,
+      className: "opt",
+      onCheckedChange: () => undefined,
+    }),
+  )
+  assert(pageRadio.includes('class="jw-radio opt"'), "radio page class")
+  assert(pageRadio.includes('data-checked="false"'), "radio checked hook")
+
+  const pageArea = renderToStaticMarkup(
+    createElement(Textarea, {
+      value: "Long",
+      onChange: () => undefined,
+      className: "notes",
+    }),
+  )
+  assert(pageArea.includes('class="jw-textarea notes"'), "textarea page class")
+
+  const pageSelect = renderToStaticMarkup(
+    createElement(Select, {
+      value: "thr",
+      onChange: () => undefined,
+      className: "city",
+      options: [{ value: "thr", label: "Tehran" }],
+    }),
+  )
+  assert(pageSelect.includes('class="jw-select city"'), "select page class")
+
+  const pageTabs = renderToStaticMarkup(
+    createElement(Tabs, {
+      label: "Sections",
+      value: "a",
+      className: "views",
+      onValueChange: () => undefined,
+      tabs: [{ id: "a", label: "One", panel: "Panel one" }],
+    }),
+  )
+  assert(pageTabs.includes('class="jw-tabs views"'), "tabs page class")
+  assert(pageTabs.includes('data-selected="true"'), "tab selected hook")
+
+  const pageNav = renderToStaticMarkup(
+    createElement(NavigationMenu, {
+      label: "Primary",
+      className: "site",
+      items: [{ href: "/home", label: "Home", current: true }],
+    }),
+  )
+  assert(pageNav.includes('class="jw-navigation-menu site"'), "navigation page class")
+  assert(pageNav.includes('data-current="true"'), "navigation current hook")
+
+  const pageProgress = renderToStaticMarkup(
+    createElement(ProgressIndicator, { label: "Saving the draft", className: "wait" }),
+  )
+  assert(pageProgress.includes('class="jw-progress-indicator wait"'), "progress page class")
+
+  const pageHeader = renderToStaticMarkup(
+    createElement(SectionHeader, { title: "Details", level: 2, className: "block", classNames: { title: "ttl" } }),
+  )
+  assert(pageHeader.includes('class="jw-section-header block"'), "section header page class")
+  assert(pageHeader.includes('class="ttl"'), "section header title class")
+
+  const pageIcon = renderToStaticMarkup(
+    createElement(IconButton, {
+      weight: "primary",
+      accessibleName: "Close",
+      icon: "x",
+      className: "close",
+      classNames: { icon: "glyph" },
+    }),
+  )
+  const secret = renderToStaticMarkup(
+    createElement(PasswordInput, { className: "panel-input", value: "secret", onChange: () => undefined }),
+  )
+  assert(secret.includes('type="password"'), "password type")
+  assert(secret.includes('data-visibility="hidden"'), "password stays hidden")
+  assert(secret.includes('class="panel-input"'), "password page class")
+  assert(!secret.includes("<button"), "hidden password has no reveal control")
+
+  const revealed = renderToStaticMarkup(
+    createElement(PasswordInput, {
+      visibilityToggle: true,
+      value: "secret",
+      onChange: () => undefined,
+      showName: "نمایش",
+      hideName: "پنهان",
+    }),
+  )
+  assert(revealed.includes('type="password"'), "toggle starts hidden")
+  assert(revealed.includes('data-icon="eye"'), "proposed reveal glyph")
+  assert(revealed.includes('aria-label="نمایش"'), "reveal name")
+
+  const tabsRight = nextEnabledTab(
+    [
+      { id: "a" as const, label: "One", panel: "Panel one" },
+      { id: "b" as const, label: "Two", panel: "Panel two", disabled: true },
+      { id: "c" as const, label: "Three", panel: "Panel three" },
+    ],
+    "a",
+    "ArrowRight",
+    "ltr",
+  )
+  assert(tabsRight === "c", "arrow skips a disabled tab")
+  const tabsHome = nextEnabledTab(
+    [
+      { id: "a" as const, label: "One", panel: "Panel one" },
+      { id: "c" as const, label: "Three", panel: "Panel three" },
+    ],
+    "c",
+    "Home",
+    "ltr",
+  )
+  assert(tabsHome === "a", "home selects the first enabled tab")
+  const tabsEnd = nextEnabledTab(
+    [
+      { id: "a" as const, label: "One", panel: "Panel one" },
+      { id: "c" as const, label: "Three", panel: "Panel three" },
+    ],
+    "a",
+    "End",
+    "rtl",
+  )
+  assert(tabsEnd === "c", "end selects the last enabled tab")
+
+  const meter = renderToStaticMarkup(
+    createElement(ProgressIndicator, { label: "Halfway", value: 1, min: 0, max: 2, className: "meter" }),
+  )
+  assert(meter.includes('role="progressbar"'), "determinate progress")
+  assert(meter.includes('aria-valuenow="1"'), "determinate value")
+  assert(meter.includes('aria-valuemax="2"'), "determinate max")
+  assert(meter.includes('data-determinate="true"'), "determinate hook")
+
+  const message = renderToStaticMarkup(
+    createElement(ValidationMessage, { state: "error", message: "Wrong", className: "err" }),
+  )
+  assert(message.includes('role="alert"'), "error message alerts")
+  assert(message.includes('data-state="error"'), "error state hook")
+  assert(message.includes('class="err"'), "message page class")
+  const quiet = renderToStaticMarkup(createElement(ValidationMessage, { state: "error", message: "" }))
+  assert(quiet === "", "empty message renders nothing")
+  const saved = renderToStaticMarkup(createElement(ValidationMessage, { state: "success", message: "Saved" }))
+  assert(saved.includes('role="status"'), "success message is a status")
+
+  const field = renderToStaticMarkup(
+    createElement(FormField, {
+      className: "field",
+      classNames: { label: "lbl" },
+      label: "User",
+      required: true,
+      helperText: "Work email",
+      control: createElement(TextInput, { id: "user", value: "", onChange: () => undefined }),
+    }),
+  )
+  assert(field.includes('class="field"'), "field page class")
+  assert(field.includes('class="lbl"'), "field label class")
+  assert(field.includes('data-required="true"'), "required hook")
+  assert(field.includes('for="user"'), "field names the control")
+  assert(field.includes("Work email"), "field helper")
+  assert(field.includes("aria-describedby="), "field describes the control")
+
+  assert(pageIcon.includes('class="jw-icon-button close"'), "icon button page class")
+  assert(pageIcon.includes('class="jw-icon glyph"'), "icon page class")
+  assert(pageIcon.includes('data-loading') === false, "resting icon button has no loading hook")
+  runCatalogChecks(assert)
 }
 
 function selectionIsTyped() {

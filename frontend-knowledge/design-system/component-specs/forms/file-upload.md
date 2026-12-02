@@ -7,90 +7,102 @@
 **Status:** Open
 **Design readiness:** Needs Review
 
-This note follows components.md section 21. It is not an approved implementation. Nothing in it is Established as a built component.
+This note documents the current implementation. Catalog status is unchanged. A caller can use the component from this note without reading the source. Appearance belongs to the consumer.
 
-## 1. Name
+## Overview
 
-File Upload is the catalog display name from components.md section 14. The kebab-case folder name, once implementation is approved, is `file-upload`. That name is not permission to create the implementation now. The catalog display name is not a file name, an export name, or a prop name.
+Proposed owner: Shared UI. A native file control. The page owns the drop surface. The sources do not require a file-upload component. Existence and ownership stay Open.
 
-## 2. Purpose
+The package `@joorweb/shared-ui` exports `.` to `./src/index.ts`.
 
-The sources do not require a file-upload component. Existence and ownership stay Open.
+```ts
+import { FileUpload } from "@joorweb/shared-ui"
+```
 
-## 3. Layer
+Source file: `packages/shared-ui/src/components/file-upload/FileUpload.tsx`.
 
-File Upload is a Composite. A Composite assembles primitives for a repeated interface job that is still not an application workflow. It does not encode one module's process. The layer printed on this Open row is the closest reading so the row can be discussed. It is not a decision that the component exists.
+## API Reference
 
-## 4. Ownership
+| Prop | Type | Required | Default | Behavior |
+| --- | --- | --- | --- | --- |
+| `label` | `string` | Required | none | Passed into the render. |
+| `onFiles` | `(files: FileList \| null) => void` | Required | none | See Events. |
+| `accept` | `string` | Optional | undefined | Passed into the render. |
+| `multiple` | `boolean` | Optional | false | Sets data-multiple. |
+| `disabled` | `boolean` | Optional | false | Sets the native disabled state when this control uses one. |
+| `id` | `string` | Optional | undefined | Passed into the render. |
+| `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
 
-Scope is Open. This note does not assign File Upload to `packages/ui`, `apps/builder`, or another package. The printed layer is the closest reading so the row can be discussed. It is not a decision. File Upload does not depend on Puck. Page Schema stays independent of Puck. This note does not choose an owner. The catalog places this row in Forms and leaves the owner Open.
+## Data Types
 
-## 5. Use cases
+```ts
+export interface FileUploadProps {
+  label: string
+  onFiles: (files: FileList | null) => void
+  accept?: string
+  multiple?: boolean
+  disabled?: boolean
+  id?: string
+  className?: string
+}
+```
 
-- The sources do not require a file-upload component. Existence and ownership stay Open.
-- No use case is approved, because existence is Open.
-- A later decision would have to say what file the caller supplies before any task is in scope.
-- The component does not turn a module workflow into itself.
+Importable from `@joorweb/shared-ui`: `FileUploadProps`.
 
-## 6. When not to use
+## Usage Example
 
-- Do not assign an owner in order to make the row easier to build.
-- Do not treat a form field as a file upload.
+```tsx
+import { FileUpload } from "@joorweb/shared-ui"
 
-## 7. API responsibilities
+export function ExampleFileUpload() {
+  return (
+    <FileUpload label={"Name"} onFiles={(files) => { void files }} />
+  )
+}
+```
 
-The caller provides the content and the behavior. The component renders what it is given. It does not reach into a module, an API, or another application to discover them. It does not own business logic, authorization, API contracts, or business data. It does not scatter HTTP calls.
+## Events
 
-Prop rules only (OD-5). This note does not define the final props API. Props, when later approved, stay single-responsibility, consistently named, free of ambiguous overloaded booleans, distinguished between general and component-specific, type-safe, and limited to what is necessary. Exact prop names, event names, slot names, and TypeScript interfaces are Open / Needs Review.
+`onFiles: (files: FileList | null) => void` is required. The component calls it from a DOM handler. It does not call it while rendering.
 
-No props API is defined. Existence and ownership stay Open. The component does not own storage, authorization, or a file type policy.
+## States
 
-## 8. Variants
+Boolean props: `multiple`, `disabled`.
 
-No variant list is approved for this component. Official variants, if later approved, use semantic token roles. Action intent and visual weight stay separate concepts (Decision 58). This note does not invent variants. Variants are Open / Needs Review.
+Rendered state attributes: `data-multiple`.
 
-## 9. Sizes
+Hover, focus, and pressed are not props of this component.
 
-The shared size vocabulary is xs, sm, md, lg, and xl (Decision 59 and OD-6). File Upload is not required to support all five. Only a size that is meaningful for this job may apply. Which of those names apply is Open / Needs Review. Actual dimensions come from semantic sizing tokens. Pixel sizes, control heights, icon-slot sizes, and touch-target minimums are unresolved. This note does not assign a pixel.
+## Composition
 
-## 10. States
+There is no children slot. The rendered content comes from the data props in the API table.
 
-Two historical state lists both stand. This note does not pick a winner and does not declare the lists synonyms (components.md sections 8 and 24, and OD-3).
+## Accessibility
 
-The rules and the architecture list Default, Hover, Focus, Active, Disabled, Loading, Error, Success, and Empty.
+`label` is the accessible name when the component sets `aria-label` or visible text from that prop.
 
-The design-system list also includes Selected and Read-only.
+This component adds no keyboard shortcut. A native button, link, or input keeps the browser behavior.
 
-The semantic state vocabulary in Decision 60 and OD-3 is Hover, Focus, Pressed, Selected, Loading, Disabled, Read-only, Error, and Success. These nine states are independent. Applicability and coexistence are specific to File Upload. Independence is not a requirement that every combination appear. No universal combination is imposed.
+## Styling
 
-Control or validation Error is distinct from operation or system Error. Loading is not success. Disabled is not read-only, and a disabled presentation is not an authorization decision. Success is shown only after the platform confirms the outcome.
+Stable classes: `jw-file-upload`.
 
-Which of the nine states could occur is Open / Needs Review, including whether Loading or Error would apply. This note does not invent a file-transfer state machine.
+`className` is optional.
 
-## 11. Slots
+There is no `classNames` prop.
 
-No slot is approved. Existence is Open. Slot names are Open / Needs Review.
+`data-*` attributes set by this component: `multiple`.
 
-## 12. Keyboard interaction
+This file imports no stylesheet. Appearance belongs to the consumer. This note adds no styles.
 
-Every pointing-device action on File Upload can be completed from the keyboard. Focus is visible and is not color alone. Focus order follows the task. Focus is not trapped except inside a modal that provides a close action. This component is not that modal. Specific shortcuts stay unlisted until approved.
+## Unsupported
 
-## 13. Accessibility semantics
+No `classNames` prop. No `ref` prop. No stylesheet is imported by this component.
 
-The target is WCAG 2.2 Level AA. This note does not claim conformance. Name, role, and state are exposed. Color is never the only signal. Status is never weight alone or size alone. Reduced motion is respected. Text must be able to resize to 200 percent. The resize mechanism is Open. A conformance claim is not available while existence or ownership is Open.
+## Discrepancies
 
-## 14. RTL and LTR
+- components.md section 25 names Separator, Avatar, Skeleton, and Tooltip as Open rows with structural code. This Open row also has an implementation. Status stays Open.
 
-Persian is RTL. English is LTR. Both are first-class. Direction is part of the component, not a later patch. Prefer logical properties: inline start and end, not physical left and right. URLs, email addresses, phone numbers, and code are isolated so they keep their own direction. Icons that imply direction mirror in RTL. Icons that depict an object do not mirror when mirroring would change their meaning. The internationalization library, phone-number numerals, and tabular figures stay Open.
+## Open questions
 
-## 15. Responsive behavior
-
-Behavior is required across the documented viewport categories mobile, tablet, laptop, desktop, and large desktop. Those device labels are not the breakpoint definitions (OD-7). Breakpoints are semantic and layout-driven, from one shared source used by Company Website, Admin, Builder, and Storefront. Pixel values are Open. This note does not invent a pixel threshold. The viewport test list in the rules names mobile, tablet, and desktop, and the behavior categories also include laptop and large desktop. Both statements stand. This note does not pick a winner.
-
-## 16. Token dependencies
-
-Names are semantic and role-based (Decision 03 and OD-4). The approved shapes are `ref.{family}.{scale}`, `{family}.{role}.{variant}`, and `{component}.{property}.{variant}`. The full inventory, the file format, and the Tailwind mapping stay unresolved. This note does not invent a token identifier. Concrete identifiers for this component are Open / Needs Review. Components consume Semantic Tokens. They do not consume Reference Tokens directly (Decision 01). The families are Color, Typography, Spacing, Sizing, Radius, Border, Shadow, Opacity, Motion, and Z-index. Elevation is a usage concept, not a family. Breakpoints are a layout concern, not a family. Semantic color families are Text, Surface, Border, Icon, Action, and Feedback. Brand is not a seventh family. Feedback roles are success, warning, error, and info. Semantic spacing roles are inline, stack, inset, layout, and section. Which of those roles this component uses is Open / Needs Review. Core and Optional classification stays open (Decision 52 and Part VII). Light and dark must be representable. Whether both ship is Open. A Proposed color value is not promoted by being named here. This note does not name one.
-
-## 17. Testing requirements
-
-The checks in components.md section 22 apply when they can occur for this component: TypeScript, Persian RTL and English LTR, the viewport categories, loading, empty, and error where those conditions can occur, long text where the component shows text, and light and dark when both exist. Whether both themes ship is Open. The first end-to-end workflows are Open. Vitest, React Testing Library, and Playwright stay Proposed and are not installed by this note. A written specification is not evidence that the component works. The impact look for a shared change applies only if a later decision makes this row shared. This note does not make that decision. Catalog status stays Open. Design readiness stays Needs Review. This note does not mark the component Established.
+Catalog status stays Open. Design readiness stays Needs Review. This note does not change either one. Token values, a size scale, and shortcuts beyond the keys listed under Accessibility are not decided here.

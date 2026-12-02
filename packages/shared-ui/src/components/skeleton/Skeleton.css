@@ -1,8 +1,0 @@
-/*
-  No animation. Motion tokens are missing, so reduced motion is kept by not moving.
-*/
-.jw-skeleton {
-  inline-size: 100%;
-  min-inline-size: 0;
-  background: var(--jw-skeleton-background);
-}

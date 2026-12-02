@@ -18,14 +18,15 @@ import { Footer } from './components/Footer/Footer'
 import { PanelLogin } from './components/PanelLogin/PanelLogin'
 import { startMotion } from './landing/motion'
 import { isReduced } from './landing/reduced'
-import { goToLanding, goToLogin, readAppView } from './login/route'
+import { LoginUnavailable } from './login/LoginUnavailable'
+import { goToLogin, readAppRoute } from './login/route'
 
 export default function App() {
-  const [view, setView] = useState(readAppView)
-  const [ready, setReady] = useState(() => isReduced() || readAppView() === 'login')
+  const [route, setRoute] = useState(readAppRoute)
+  const [ready, setReady] = useState(() => isReduced() || readAppRoute().view === 'login')
 
   useEffect(() => {
-    const sync = () => setView(readAppView())
+    const sync = () => setRoute(readAppRoute())
     window.addEventListener('popstate', sync)
     window.addEventListener('hashchange', sync)
     return () => {
@@ -35,22 +36,21 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    if (!ready || view !== 'landing') return
+    if (!ready || route.view !== 'landing') return
     return startMotion()
-  }, [ready, view])
+  }, [ready, route.view])
 
   function openLogin() {
     goToLogin()
-    setView('login')
+    setRoute(readAppRoute())
   }
 
-  function openLanding() {
-    goToLanding()
-    setView('landing')
+  if (route.view === 'login') {
+    return <PanelLogin />
   }
 
-  if (view === 'login') {
-    return <PanelLogin onEnter={openLanding} />
+  if (route.view === 'unavailable') {
+    return <LoginUnavailable message={route.message ?? 'این نشانی ورود نیست.'} />
   }
 
   return (

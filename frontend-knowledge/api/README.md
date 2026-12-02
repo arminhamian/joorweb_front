@@ -1,0 +1,103 @@
+# API
+
+این پوشه مرجع مرکزی مستندات API داخل `frontend-knowledge` است. نام فایل‌ها با قرارداد همین درخت یکی است: حروف کوچک و خط تیره، مانند `architecture/frontend-architecture.md`. جدول آخر، نام هر سند را با نقش درخواستی‌اش جفت می‌کند.
+
+## هدف
+
+**approved frontend decision.** فرانت‌اند یک لایهٔ مرکزی API دارد. این پوشه قانون همان لایه، مرز آن با قرارداد بک‌اند، و فهرست عملیات منتشرشده را نگه می‌دارد تا سندهای بعدی قرارداد را از روی کد فرانت حدس نزنند.
+
+## دامنه
+
+در دامنهٔ این پوشه:
+
+- پیکربندی مرکزی، کلاینت، ساخت درخواست، پردازش پاسخ، خطای مرکزی، و قواعد نوع‌داده.
+- طرح امنیت هدف برای نشست.
+- فهرست عملیات، همان‌طور که در OpenAPI ثبت شده است.
+
+بیرون از دامنه:
+
+- قرارداد تفصیلی Authentication / Login. آن ماژول اولین کار بعدی است و در این تغییر نوشته نمی‌شود.
+- پیاده‌سازی، نصب وابستگی، و انتخاب بستهٔ کلاینت.
+- رفتار برنامهٔ فعلی. آدرسی که فقط در کد فرانت باشد قرارداد بک‌اند نیست.
+
+**verified backend fact.** منبع قرارداد، OpenAPI عمومی است. صفحهٔ `https://api.joorweb.ir/docs` به `https://api.joorweb.ir/openapi.json` پیوند می‌دهد. هر دو نشانی با GET خوانده شده‌اند. قطعهٔ `#/Authentication/authLogin` منبع HTTP جداگانه‌ای نیست؛ در همین سند `operationId` برابر `authLogin` است.
+
+| فیلد | مقدار |
+|---|---|
+| `openapi` | `3.1.1` |
+| `info.title` | `Joorweb API v1` |
+| `info.version` | `1.29.0-phase1-order-state-cod-module-catalog-a1` |
+| تعداد `paths` | ۸۱ |
+| تعداد operation | ۸۱ |
+| method همهٔ operationها | `POST` |
+
+## سلسله‌مراتب
+
+1. [decisions/README.md](decisions/README.md) فهرست APPROVED و PENDING است. سندهای دیگر این دو فهرست را جابه‌جا نمی‌کنند.
+2. [architecture.md](architecture.md) لایه‌ها را جدا می‌کند و کد ندارد.
+3. [api-client-standards.md](api-client-standards.md)، [request-response-standards.md](request-response-standards.md) و [error-handling.md](error-handling.md) قاعدهٔ لایهٔ مرکزی‌اند.
+4. [authentication-security.md](authentication-security.md)، [token-and-session-lifecycle.md](token-and-session-lifecycle.md) و [environments.md](environments.md) امنیت هدف و محیط را جدا از قرارداد Login نگه می‌دارند.
+5. [api-catalog.md](api-catalog.md) فقط فهرست است.
+
+هر موضوع یک سند صاحب دارد. سندهای دیگر به همان سند پیوند می‌دهند.
+
+## معماری فرانت‌اند در برابر قرارداد بک‌اند
+
+**verified backend fact.** قرارداد بک‌اند همین OpenAPI است.
+
+**approved frontend decision.** لایهٔ مرکزی همین قرارداد را مصرف می‌کند. صفحه و UI درخواست HTTP نمی‌سازند.
+
+**proposed architecture.** «لایهٔ مرکزی» در این پوشه یک محل معماری است. [frontend-architecture.md](../architecture/frontend-architecture.md) در بخش ۲.۴ بستهٔ جداگانهٔ `api-client` را به تعویق انداخته است. این پوشه آن تعویق را برنمی‌دارد و بسته‌ای معرفی نمی‌کند.
+
+بخش ۹.۲ در [frontend-rules.md](../frontend-rules.md) انتخاب بستهٔ کلاینت را Open گذاشته است. آن فایل در این تغییر دست نخورده است.
+
+## برچسب ادعا
+
+- **verified backend fact.** در OpenAPI یا صفحهٔ عمومی مستندات دیده شده است.
+- **approved frontend decision.** زیر APPROVED در [decisions/README.md](decisions/README.md) ثبت شده است.
+- **proposed architecture.** پیشنهاد ساخت بعدی است و به‌معنی قابلیت موجود بک‌اند نیست.
+- **PENDING BACKEND CONFIRMATION.** تا تأیید بک‌اند، قابلیت موجود حساب نمی‌شود.
+
+## مستندسازی ماژول‌های بعدی
+
+سند هر ماژول بعدی زیر همین پوشه می‌آید و متن سندهای مرکزی را کپی نمی‌کند. آن سند فقط operationهایی را باز می‌کند که در [api-catalog.md](api-catalog.md) هستند. فیلد، مثال، و کد خطا از همان operation در OpenAPI نقل می‌شود. جایی که spec برای بدنه schema نداده، سند ماژول شکلی برای بدنه نمی‌سازد و موضوع را PENDING می‌گذارد.
+
+ترتیب پیشنهادی داخل سند ماژول: `operationId`، method، path، نیاز احراز، نوع ورودی اگر schema دارد، پاسخ‌های اعلام‌شده، و موردهای PENDING.
+
+**proposed architecture.** این ترتیب، قالب سند ماژول است و خودش قرارداد بک‌اند نیست.
+
+## وضعیت فعلی
+
+لایهٔ مرکزی و فهرست نوشته شده‌اند. هیچ قرارداد تفصیلی ماژولی نوشته نشده است.
+
+زیرساخت عمومی در `src/api` بستهٔ ریشهٔ Vite پیاده شده است: پیکربندی مرکزی با یک `baseUrl`، متغیر `VITE_API_BASE_URL` و مقدار اولیهٔ `https://api.joorweb.ir`، ساخت URL داخل همان پیشوند، اجرای HTTP، بدنهٔ JSON و `FormData`، پردازش پاسخ با `successStatuses` صریح، خطای نرمال‌شده، و اعتبارسنجی اختیاری پیش از ارسال. این توضیح وضعیت کد است و تصمیم APPROVED تازه‌ای نیست. بستهٔ جداگانهٔ `api-client` ساخته نشده است.
+
+احراز پیاده نشده است و **PENDING BACKEND CONFIRMATION** می‌ماند. BFF، کوکی، و نگه‌داری توکن Bearer در مرورگر ساخته نشده‌اند. Bearer به هر درخواست چسبانده نمی‌شود. Login به این کلاینت وصل نیست و هیچ operation واقعی از کاتالوگ پیاده نشده است.
+
+**verified backend fact.** فایل [api-integration.md](../development/api-integration.md) از قبل وجود دارد و خالی است. این پوشه جای آن فایل را نمی‌گیرد و آن را تغییر نداده است.
+
+## ترتیب الزامی کارهای بعدی
+
+1. Authentication / Login. تنها operation این tag، `authLogin` است: method برابر `POST` و path برابر `/api/v1/auth/login`. قراردادش در این تغییر نوشته نمی‌شود.
+2. ماژول‌های بعدی پس از همان سند، و فقط از روی فهرست [api-catalog.md](api-catalog.md).
+
+## اسناد این پوشه
+
+| نقش | فایل |
+|---|---|
+| README | [README.md](README.md) |
+| ARCHITECTURE | [architecture.md](architecture.md) |
+| API-CLIENT-STANDARDS | [api-client-standards.md](api-client-standards.md) |
+| REQUEST-RESPONSE-STANDARDS | [request-response-standards.md](request-response-standards.md) |
+| ERROR-HANDLING | [error-handling.md](error-handling.md) |
+| AUTHENTICATION-SECURITY | [authentication-security.md](authentication-security.md) |
+| TOKEN-AND-SESSION-LIFECYCLE | [token-and-session-lifecycle.md](token-and-session-lifecycle.md) |
+| ENVIRONMENTS | [environments.md](environments.md) |
+| API-CATALOG | [api-catalog.md](api-catalog.md) |
+| decisions | [decisions/README.md](decisions/README.md) |
+
+## اسناد مرتبط
+
+- [frontend-rules.md](../frontend-rules.md)، بخش‌های ۹.۲، ۹.۴ و ۱۰
+- [frontend-architecture.md](../architecture/frontend-architecture.md)، بخش ۲.۷
+- [project-structure.md](../architecture/project-structure.md)
