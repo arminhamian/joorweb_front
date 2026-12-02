@@ -177,28 +177,33 @@ success context
          -> no request
        otherwise
          -> Button loading, aria-busy, button stays enabled
-         -> POST https://apiv2.joorweb.com/api/v1/auth/login
+         -> authLogin on the central client
+            POST {baseUrl}/api/v1/auth/login
             body { domain, username, password }
-            domain for platform_panel is panel.joorweb.com
-            domain for a store row is that row's hostname
-         -> missing token or failed response
-            -> message_fa, or "ورود انجام نشد."
+            domain is the open page hostname, trimmed and lowercased
+            protocol, /login, and the query string are not part of domain
+            an empty hostname does not invent a host and does not fetch
+            username is sent unchanged
+            password is not trimmed
+            no Authorization header
+         -> HTTP error, invalid response, network, timeout, or abort
+            -> a Persian message that does not include the password or token
             -> loading ends
-         -> thrown fetch
-            -> "ارتباط با سرور برقرار نشد."
-            -> loading ends
-         -> token
-            -> write joorweb-panel-auth
+            -> no storage write
+         -> valid 200
+            -> the token is not stored and is not returned to the form
+            -> the form says the API accepted the login and the panel session
+               is not established
             -> loading ends
             -> platformPanelRoute() is null, so the view stays on the login
                and the marketing landing is not shown
 ```
 
-`src/panel-login/loginDomain.ts` still exports `loginDomain` as `''`. That string is not the request domain. Platform Admin sends `panel.joorweb.com`, taken from the resolved context (`authDomain`), including when the development setting matches `http://localhost:5173/login`. The development hostname `localhost` is not the domain.
+`src/panel-login/loginDomain.ts` still exports `loginDomain` as `''`. That string is not the request domain. The body `domain` is the hostname of the open page. `https://panel.joorweb.com/` sends `panel.joorweb.com`. `http://localhost:5173/login` sends `localhost`. A store page sends that page's hostname, not a path or query.
 
 Store Admin sends a hostname only when the registry row that matched is not `platform_panel`, the hostname is not empty, and the hostname is not `panel.joorweb.com` or a development host. The production registry has no store row. No `/admin` pattern was added. A missing store row does not fall back to `panel.joorweb.com` and does not call `fetch`.
 
-The POST URL and the `{ domain, username, password }` body are the current call in `src/panel-login/login.ts`. They are not a second endpoint.
+`src/panel-login/login.ts` calls `authLogin` and does not keep a second `fetch`. The field contract is [../api/auth-login.md](../api/auth-login.md). The old `https://apiv2.joorweb.com/api/v1/auth/login` call is no longer used.
 
 ## E. Security requirements
 
@@ -217,7 +222,7 @@ These are the requirements this product decision states for the page.
 
 [frontend-rules.md](../frontend-rules.md) section 10 already applies. This file does not add an authentication mechanism and does not approve one. Frontend permissions remain display. Backend authorization remains the security boundary. Secrets stay out of frontend code. User input is validated. API data is untrusted.
 
-The current component writes a token to `sessionStorage` under `joorweb-panel-auth`. That is current behavior. The session and cookie boundary is Open. This file does not approve that storage.
+The login form does not write a token to `sessionStorage` or `localStorage`. `session.ts` is not called by login. A successful API response is not a durable panel session. BFF and cookies are not implemented. The session boundary stays open in [../api/authentication-security.md](../api/authentication-security.md).
 
 ## F. Routing and URL resolution
 
@@ -339,7 +344,7 @@ Left open on purpose. This file does not guess them.
 
 ### What `loginDomain` does today
 
-`loginDomain` remains the empty string and is not read by `submitPanelLogin`. Platform Admin sends `panel.joorweb.com` from the resolved context. A store attempt sends a registry hostname only when that row exists. The production registry still has no store row, so a store host does not submit and does not receive the platform domain.
+`loginDomain` remains the empty string and is not read by `submitPanelLogin`. A permitted page sends its own hostname as `domain`. The production registry still has no store row, so an unregistered store host does not submit and does not receive another host.
 
 Sign-in can reach the existing POST when the context resolves. There is still no Platform Admin page to open after the token. `apps/admin` does not supply that route to this app.
 

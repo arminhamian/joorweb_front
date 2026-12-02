@@ -1,3 +1,7 @@
+/**
+ * Read-only check for a leftover panel key. Login does not call this module.
+ * Nothing here writes a token or a session.
+ */
 const KEY = 'joorweb-panel-auth'
 
 export type PanelSession = {
@@ -20,8 +24,4 @@ export function readPanelSession(): PanelSession | null {
   } catch {
     return null
   }
-}
-
-export function writePanelSession(session: PanelSession): void {
-  sessionStorage.setItem(KEY, JSON.stringify(session))
 }

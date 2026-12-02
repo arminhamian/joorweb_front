@@ -1,6 +1,6 @@
 # احراز هویت و امنیت
 
-این سند scheme اعلام‌شده را از معماری امنیت هدف جدا می‌کند. قرارداد Login اینجا نوشته نمی‌شود. چرخهٔ نشست در [token-and-session-lifecycle.md](token-and-session-lifecycle.md) است و ثبت تصمیم در [decisions/README.md](decisions/README.md).
+این سند scheme اعلام‌شده را از معماری امنیت هدف جدا می‌کند. قرارداد Login در [auth-login.md](auth-login.md) است. چرخهٔ نشست در [token-and-session-lifecycle.md](token-and-session-lifecycle.md) است و ثبت تصمیم در [decisions/README.md](decisions/README.md). BFF و کوکی هنوز پیاده نشده‌اند.
 
 ## ۱. scheme اعلام‌شده
 
