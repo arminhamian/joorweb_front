@@ -1,21 +1,25 @@
 import './PanelShowcase.css'
 import robotUrl from '../../assets/login/desk-robot.gif'
-import { panelCopy } from '../../panel-login/copy'
+import type { LoginSurface } from '../../panel-login/surfaceCopy'
 
-export function PanelShowcase() {
+type PanelShowcaseProps = {
+  surface: LoginSurface
+}
+
+export function PanelShowcase({ surface }: PanelShowcaseProps) {
   return (
-    <aside className="panel-showcase" aria-label={panelCopy.showcaseTitle}>
+    <aside className="panel-showcase" aria-label={surface.showcaseTitle}>
       <div className="panel-showcase-copy">
-        <p className="panel-pill">{panelCopy.showcasePill}</p>
-        <h2>{panelCopy.showcaseTitle}</h2>
-        <p className="panel-showcase-lead">{panelCopy.showcaseLead}</p>
-        <p className="panel-note">{panelCopy.copyRight}</p>
+        <p className="panel-pill">{surface.showcasePill}</p>
+        <h2>{surface.showcaseTitle}</h2>
+        <p className="panel-showcase-lead">{surface.showcaseLead}</p>
+        <p className="panel-note">{surface.copyRight}</p>
       </div>
       <div className="panel-stage">
         <img
           className="panel-robot"
           src={robotUrl}
-          alt={panelCopy.robotAlt}
+          alt={surface.robotAlt}
           width={640}
           height={360}
         />

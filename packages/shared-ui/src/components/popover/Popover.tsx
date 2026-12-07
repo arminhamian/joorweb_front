@@ -7,16 +7,20 @@ export type PopoverClassNames = {
 }
 
 export interface PopoverProps {
-  label: string
+  /** Trigger content. A string is also the panel name. */
+  label: ReactNode
+  /** Panel name when label is not a string. It does not replace a string label. */
+  accessibleName?: string
   children: ReactNode
   className?: string
   classNames?: PopoverClassNames
 }
 
 /** Proposed: Escape and a pointer outside close it. It does not trap focus. */
-export function Popover({ label, children, className, classNames }: PopoverProps) {
+export function Popover({ label, accessibleName, children, className, classNames }: PopoverProps) {
   const panelId = useId()
   const [open, setOpen] = useState(false)
+  const panelName = typeof label === "string" ? label : accessibleName
   return (
     <div
       className={cx("jw-popover", className)}
@@ -41,7 +45,7 @@ export function Popover({ label, children, className, classNames }: PopoverProps
         {label}
       </button>
       {open ? (
-        <div className={classNames?.panel} id={panelId} role="region" aria-label={label}>
+        <div className={classNames?.panel} id={panelId} role="region" aria-label={panelName}>
           {children}
         </div>
       ) : null}

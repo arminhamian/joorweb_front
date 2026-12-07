@@ -12,6 +12,8 @@ export interface CurrencyInputProps {
   label: string
   format?: (amount: string, currency: string) => string
   parse?: (text: string, currency: string) => string
+  /** Shows the currency text. Omitted still shows it. */
+  showCode?: boolean
   disabled?: boolean
   id?: string
   className?: string
@@ -26,6 +28,7 @@ export function CurrencyInput({
   label,
   format = (next) => next,
   parse = (text) => text,
+  showCode = true,
   disabled = false,
   id,
   className,
@@ -42,7 +45,7 @@ export function CurrencyInput({
         aria-label={label}
         onChange={(event) => onAmountChange(parse(event.target.value, currency))}
       />
-      <span className={classNames?.code}>{currency}</span>
+      {showCode ? <span className={classNames?.code}>{currency}</span> : null}
     </span>
   )
 }

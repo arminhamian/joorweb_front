@@ -1,6 +1,7 @@
 import './PanelPasswordForm.css'
 import { useRef, useState, type FormEvent } from 'react'
 import { Button, FormField, PasswordInput, Spinner, TextInput } from '@joorweb/shared-ui'
+import type { LoginArea, LoginUser } from '../../api/authLogin'
 import { panelCopy } from '../../panel-login/copy'
 import { runLoginSubmit } from '../../panel-login/loginAttempt'
 import type { LoginContextResult } from '../../login/resolveLoginContext'
@@ -11,9 +12,17 @@ type PanelPasswordFormProps = {
   context: LoginContextResult
   allowSubmit: boolean
   timeoutMs?: number
+  userLead?: string
+  onAccepted: (area: LoginArea, username: string, user: LoginUser) => void
 }
 
-export function PanelPasswordForm({ context, allowSubmit, timeoutMs }: PanelPasswordFormProps) {
+export function PanelPasswordForm({
+  context,
+  allowSubmit,
+  timeoutMs,
+  userLead = panelCopy.userLead,
+  onAccepted,
+}: PanelPasswordFormProps) {
   const gate = useRef(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -46,7 +55,8 @@ export function PanelPasswordForm({ context, allowSubmit, timeoutMs }: PanelPass
     setPasswordInvalid(false)
     if (result.outcome.ok) {
       setError('')
-      setNotice(panelCopy.acceptedWithoutSession)
+      setNotice('')
+      onAccepted(result.outcome.area, username, result.outcome.user)
       return
     }
     setNotice('')
@@ -56,7 +66,7 @@ export function PanelPasswordForm({ context, allowSubmit, timeoutMs }: PanelPass
   return (
     <form className="panel-password" noValidate onSubmit={onSubmit}>
       <h1>{panelCopy.userTitle}</h1>
-      <p className="panel-lead">{panelCopy.userLead}</p>
+      <p className="panel-lead">{userLead}</p>
       <FormField
         classNames={{ label: 'panel-label' }}
         label={panelCopy.userLabel}

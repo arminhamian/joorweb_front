@@ -1,4 +1,4 @@
-import { authorizationValue, headersWithoutAuthorization, noAuthBoundary, type ApiAuthBoundary, type ApiAuthRequirement } from './auth.ts'
+import { authorizationValue, currentApiAuthBoundary, headersWithoutAuthorization, notifyUnauthorized, type ApiAuthBoundary, type ApiAuthRequirement } from './auth.ts'
 import { cleanTimeout, readApiConfig, type ReadApiConfigOptions } from './config.ts'
 import { apiError, isApiStructureError, publicErrorMessage, sanitizedCause, type ApiError, type ApiResult } from './errors.ts'
 import { buildApiUrl } from './url.ts'
@@ -359,7 +359,7 @@ export async function executeApi<TInput, TOutput>(
     }
   }
 
-  const auth = await resolveAuth(request, options.authBoundary ?? noAuthBoundary)
+  const auth = await resolveAuth(request, options.authBoundary ?? currentApiAuthBoundary())
   if (!auth.ok) return { ok: false, error: auth.error }
 
   let timeoutMs: number | undefined
@@ -397,7 +397,9 @@ export async function executeApi<TInput, TOutput>(
     if (link.controller.signal.aborted || link.kind() !== undefined) {
       return { ok: false, error: failureFromKind(request.name, link.kind()) }
     }
-    return readParsed(request, response.status, responseType, text)
+    const parsed = readParsed(request, response.status, responseType, text)
+    if (!parsed.ok && parsed.error.status === 401 && request.auth === 'bearer') notifyUnauthorized()
+    return parsed
   } catch (error) {
     if (link.controller.signal.aborted || link.kind() !== undefined) {
       return { ok: false, error: failureFromKind(request.name, link.kind()) }

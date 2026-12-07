@@ -3,6 +3,7 @@ import type { ButtonIntent, ButtonWeight } from "../action-weight.ts"
 import { cx } from "../class-names.ts"
 import { Icon } from "../icon/Icon.tsx"
 import { Spinner } from "../spinner/Spinner.tsx"
+import { Tooltip } from "../tooltip/Tooltip.tsx"
 
 export type IconButtonClassNames = {
   icon?: string
@@ -19,6 +20,10 @@ export interface IconButtonProps {
   disabled?: boolean
   loading?: boolean
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
+  /** Native hover text. It is not the accessible name. */
+  title?: string
+  /** Supplementary text. Tooltip describes the button and does not replace accessibleName. */
+  tooltip?: string
   /** Description from Tooltip or another text. It is not the accessible name. */
   "aria-describedby"?: string
   /** Attaches page CSS. It does not change behavior. */
@@ -37,6 +42,8 @@ export function IconButton({
   disabled = false,
   loading = false,
   onClick,
+  title,
+  tooltip,
   "aria-describedby": describedBy,
   className,
   classNames,
@@ -45,10 +52,11 @@ export function IconButton({
     onClick?.(event)
   }
 
-  return (
+  const control = (
     <button
       className={cx("jw-icon-button", className)}
       type={type}
+      title={title}
       data-weight={weight}
       data-intent={intent}
       data-loading={loading ? "true" : undefined}
@@ -68,4 +76,6 @@ export function IconButton({
       )}
     </button>
   )
+  if (tooltip === undefined || tooltip.length === 0) return control
+  return <Tooltip text={tooltip}>{control}</Tooltip>
 }
