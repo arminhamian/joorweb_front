@@ -125,7 +125,11 @@ test('store create validates and does not write sample memory or call the networ
     assert.equal(dialog?.querySelector('[data-sample="memory"]'), null)
     const boxes = [...(dialog?.querySelectorAll('input[type="checkbox"]') ?? [])]
     assert.equal(boxes.length, 2)
-    assert.equal(boxes.every((box) => box.classList.contains('pp-input')), false)
+    for (const box of boxes) {
+      assert.equal(box.classList.contains('pp-input'), false)
+      assert.equal(box.classList.contains('jw-checkbox'), true)
+      assert.equal(box.closest('.pp-check') instanceof browser.Element, true)
+    }
     await click(button(dialog ?? browser.document, 'ثبت'))
     assert.match(browser.document.body.textContent ?? '', /نام فروشگاه الزامی است/)
     assert.equal(browser.document.querySelector('[role="dialog"]'), dialog)

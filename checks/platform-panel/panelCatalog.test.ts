@@ -510,7 +510,9 @@ test('returning from a store keeps the list after_id', async () => {
       back.click()
     })
     await flush()
-    assert.equal(bodies.filter((body) => body === '{"after_id":"12"}').length >= 2, true)
+    assert.equal(bodies.filter((body) => body === '{}').length, 1)
+    assert.equal(bodies.filter((body) => body === '{"after_id":"12"}').length, 1)
+    assert.equal(bodies.some((body) => body.includes('"target_store_id":"20"')), true)
     assert.match(host.textContent ?? '', /فروشگاه دوم/)
   } finally {
     await act(async () => {
