@@ -266,18 +266,17 @@ function shownTime(value: string): string {
 
 function StoresArea(props: PanelBodyProps) {
   const [afterId, setAfterId] = useState<string | null>(null)
-  if (props.view.page === 'store' && 'storeId' in props.view) {
-    return <StoreSummaryPage {...props} storeId={props.view.storeId} storeTypeCode={props.view.storeTypeCode} />
-  }
-  if (props.view.page === 'store') return <StoreRecordUnavailable onOpen={props.onOpen} />
-  return <Stores {...props} afterId={afterId} onAfterId={setAfterId} />
-}
-
-function Stores(props: PanelBodyProps & { afterId: string | null; onAfterId: (afterId: string | null) => void }) {
   const [client] = useState(catalogClient)
+  const detail = props.view.page === 'store' && 'storeId' in props.view ? props.view : null
   return (
     <QueryClientProvider client={client}>
-      <StoresCatalog {...props} />
+      {detail ? (
+        <StoreSummary {...props} storeId={detail.storeId} storeTypeCode={detail.storeTypeCode} />
+      ) : props.view.page === 'store' ? (
+        <StoreRecordUnavailable onOpen={props.onOpen} />
+      ) : (
+        <StoresCatalog {...props} afterId={afterId} onAfterId={setAfterId} />
+      )}
     </QueryClientProvider>
   )
 }
@@ -288,6 +287,8 @@ function StoresCatalog({ onOpen, afterId, onAfterId }: PanelBodyProps & { afterI
   const query = useQuery({
     queryKey: ['platformStoresGet', afterId],
     enabled: signedIn,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
     queryFn: async () => {
       const result = await StoresApi.get(afterId ? { after_id: afterId } : {})
       if (!result.ok) throw new Error('catalog-request-failed')
@@ -351,15 +352,6 @@ function StoreRecordUnavailable({ onOpen }: { onOpen: (target: PanelTarget) => v
       </Head>
       <EmptyState className="pp-empty" title="این فروشگاه وجود ندارد" />
     </div>
-  )
-}
-
-function StoreSummaryPage(props: PanelBodyProps & { storeId: string; storeTypeCode: string }) {
-  const [client] = useState(catalogClient)
-  return (
-    <QueryClientProvider client={client}>
-      <StoreSummary {...props} />
-    </QueryClientProvider>
   )
 }
 
