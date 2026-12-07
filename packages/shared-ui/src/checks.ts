@@ -12,6 +12,7 @@ import { Combobox } from "./components/combobox/Combobox.tsx"
 import { IconButton } from "./components/icon-button/IconButton.tsx"
 import { Label } from "./components/label/Label.tsx"
 import { NavigationMenu } from "./components/navigation-menu/NavigationMenu.tsx"
+import { SidebarNavigation } from "./components/sidebar-navigation/SidebarNavigation.tsx"
 import { ProgressIndicator } from "./components/progress-indicator/ProgressIndicator.tsx"
 import { Radio } from "./components/radio/Radio.tsx"
 import { SectionHeader } from "./components/section-header/SectionHeader.tsx"
@@ -59,6 +60,15 @@ export function runChecks(): void {
   assert(loadingButton.includes('data-weight="secondary"'), "secondary weight")
   assert(!loadingButton.includes("disabled"), "loading button stays enabled")
 
+  const submitButton = renderToStaticMarkup(
+    createElement(Button, { weight: "primary", type: "submit", onClick: () => undefined, children: "Send" }),
+  )
+  assert(submitButton.includes('type="submit"'), "submit still submits")
+  const resetButton = renderToStaticMarkup(createElement(Button, { weight: "secondary", type: "reset", children: "Clear" }))
+  assert(resetButton.includes('type="reset"'), "reset type")
+  const disabledButton = renderToStaticMarkup(createElement(Button, { weight: "primary", disabled: true, children: "No" }))
+  assert(disabledButton.includes("disabled"), "disabled stays")
+
   const iconButton = renderToStaticMarkup(
     createElement(IconButton, { weight: "tertiary", accessibleName: "Close", icon: "x" }),
   )
@@ -78,6 +88,20 @@ export function runChecks(): void {
   )
   assert(iconLoading.includes('role="status"'), "spinner while loading")
   assert(!iconLoading.includes("data-icon"), "loading replaces the icon")
+
+  const iconDescribed = renderToStaticMarkup(
+    createElement(IconButton, {
+      weight: "tertiary",
+      accessibleName: "Dark",
+      icon: "moon",
+      title: "Night",
+      tooltip: "Night mode",
+    }),
+  )
+  assert(iconDescribed.includes('aria-label="Dark"'), "title does not replace the name")
+  assert(iconDescribed.includes('title="Night"'), "icon title")
+  assert(iconDescribed.includes('role="tooltip"'), "icon tooltip")
+  assert(!iconDescribed.includes('aria-label="Night mode"'), "tooltip is not the name")
 
   const input = renderToStaticMarkup(
     createElement(TextInput, {
@@ -146,6 +170,21 @@ export function runChecks(): void {
   assert(tabs.includes("disabled"), "disabled tab")
   assert(tabs.includes('type="button"'), "tabs are buttons")
   assert(tabs.includes("hidden"), "unselected panel hidden")
+
+  const tabsOutside = renderToStaticMarkup(
+    createElement(Tabs, {
+      label: "Sections",
+      value: "a",
+      onValueChange: () => undefined,
+      tabs: [
+        { id: "a", label: "One" },
+        { id: "b", label: "Two" },
+      ],
+    }),
+  )
+  assert(tabsOutside.includes('role="tab"'), "tabs without a panel stay tabs")
+  assert(!tabsOutside.includes('role="tabpanel"'), "page body stays outside tabs")
+  assert(!tabsOutside.includes("aria-controls"), "a tab without a panel does not point at one")
   const controls = [...tabs.matchAll(/aria-controls="([^"]+)"/g)].map((match) => match[1])
   assert(controls.length === 2 && controls.every((id) => tabs.includes(`id="${id}"`)), "tab controls its panel")
   void selectionIsTyped
@@ -176,6 +215,94 @@ export function runChecks(): void {
     }),
   )
   assert(navOpen.includes('data-open="true"'), "open menu state")
+  assert(navOpen.includes("<a"), "href item stays a link")
+  assert(navOpen.includes('href="/home"'), "href item keeps its destination")
+
+  const navTitle = renderToStaticMarkup(
+    createElement(NavigationMenu, {
+      label: "Primary",
+      items: [{ label: "Catalog", items: [{ label: "Attributes" }] }],
+    }),
+  )
+  assert(!navTitle.includes("<a"), "title has no link")
+  assert(!navTitle.includes("href="), "title invents no destination")
+  assert(!navTitle.includes("<button"), "title is not a control")
+  assert(navTitle.includes(">Catalog<"), "title text")
+  assert(navTitle.includes(">Attributes<"), "nested title text")
+  assert((navTitle.match(/<ul/g) ?? []).length === 2, "nested entries stay in the tree")
+
+  const navAction = renderToStaticMarkup(
+    createElement(NavigationMenu, {
+      label: "Primary",
+      items: [{ label: "Dashboard", current: true, onClick: () => undefined }],
+    }),
+  )
+  assert(navAction.includes("<button"), "no-href action is a button")
+  assert(navAction.includes('type="button"'), "no-href action is not a submit")
+  assert(!navAction.includes("href="), "no-href action invents no destination")
+  assert(navAction.includes('aria-current="page"'), "current action")
+
+  const navBlank = renderToStaticMarkup(
+    createElement(NavigationMenu, {
+      label: "Primary",
+      items: [{ href: "   ", label: "Blank" }],
+    }),
+  )
+  assert(!navBlank.includes("<a"), "blank href is not a link")
+  assert(!navBlank.includes("href="), "blank href invents no destination")
+  assert(!navBlank.includes("<button"), "blank href is not a control")
+  assert(navBlank.includes(">Blank<"), "blank href keeps its text")
+
+  const navDisabledAction = renderToStaticMarkup(
+    createElement(NavigationMenu, {
+      label: "Primary",
+      items: [{ label: "Away", disabled: true, onClick: () => undefined }],
+    }),
+  )
+  assert(navDisabledAction.includes('aria-disabled="true"'), "disabled no-href item")
+  assert(!navDisabledAction.includes("<button"), "disabled no-href item is not a control")
+  assert(!navDisabledAction.includes("href="), "disabled no-href item invents no destination")
+  assert(!nav.includes("aria-hidden"), "string label adds no icon or badge")
+  assert(!nav.includes("role=\"tooltip\""), "string label adds no tooltip")
+
+  const navParts = renderToStaticMarkup(
+    createElement(NavigationMenu, {
+      label: "Primary",
+      classNames: { icon: "mark", label: "name", badge: "count", tooltip: "tip-wrap", tip: "tip" },
+      items: [
+        {
+          href: "/orders",
+          label: "Orders",
+          icon: createElement("span", null, "★"),
+          badge: createElement("span", null, "2"),
+          tooltip: "Orders",
+        },
+        { label: "Catalog" },
+        { label: "Open", onClick: () => undefined, icon: createElement("span", null, "⌂") },
+        { label: "Away", disabled: true, onClick: () => undefined, badge: createElement("span", null, "4") },
+      ],
+    }),
+  )
+  assert(navParts.includes('href="/orders"'), "icon item with href stays a link")
+  assert(navParts.includes(">Orders<"), "icon item keeps the text title")
+  assert(navParts.includes(">★<"), "icon is rendered")
+  assert(navParts.includes('class="mark"'), "icon class is the page class")
+  assert(navParts.includes('aria-hidden="true"'), "icon is not the accessible name")
+  assert(navParts.includes(">2<"), "badge is rendered")
+  assert(navParts.includes('class="count"'), "badge class is the page class")
+  assert(navParts.includes('class="name"'), "title class is the page class")
+  assert(navParts.includes('role="tooltip"'), "tooltip stays in the document")
+  assert(navParts.includes("aria-describedby="), "tooltip describes the entry")
+  assert(!navParts.includes('aria-label="Orders"'), "tooltip does not replace the title name")
+  assert(!navParts.includes("style="), "entry parts add no visual style")
+  assert(navParts.includes(">Catalog<"), "title without icon stays text")
+  assert(navParts.includes("<button"), "no-href action with an icon stays a button")
+  assert(navParts.includes('type="button"'), "icon action is not a submit")
+  assert(navParts.includes('aria-disabled="true"'), "disabled entry with a badge stays non-interactive")
+  const catalogAt = navParts.indexOf(">Catalog<")
+  const catalogSlice = navParts.slice(Math.max(0, catalogAt - 80), catalogAt)
+  assert(!catalogSlice.includes("<button"), "title with no action is not a button")
+  assert(!catalogSlice.includes("<a"), "title with no destination is not a link")
 
   const progress = renderToStaticMarkup(createElement(ProgressIndicator, { label: "Saving the draft" }))
   assert(progress.includes('role="status"'), "progress role")
@@ -398,6 +525,23 @@ export function runChecks(): void {
   )
   assert(pageNav.includes('class="jw-navigation-menu site"'), "navigation page class")
   assert(pageNav.includes('data-current="true"'), "navigation current hook")
+  assert(pageNav.includes(">Home<"), "page class keeps the string label")
+  assert(!pageNav.includes("aria-hidden"), "page class does not add an icon")
+
+  const sidebar = renderToStaticMarkup(
+    createElement(SidebarNavigation, {
+      label: "Side",
+      items: [
+        { href: "/orders", label: "Orders" },
+        { label: "Catalog" },
+      ],
+    }),
+  )
+  assert(sidebar.includes("<nav"), "sidebar still uses the menu")
+  assert(sidebar.includes('href="/orders"'), "sidebar string label stays a link")
+  assert(sidebar.includes(">Catalog<"), "sidebar title stays text")
+  assert(!sidebar.includes('href=""'), "sidebar invents no destination")
+  assert(!sidebar.includes("href=\"#\""), "sidebar invents no hash link")
 
   const pageProgress = renderToStaticMarkup(
     createElement(ProgressIndicator, { label: "Saving the draft", className: "wait" }),

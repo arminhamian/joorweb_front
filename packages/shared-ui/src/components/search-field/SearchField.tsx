@@ -12,19 +12,25 @@ export interface SearchFieldProps {
   onChange: (value: string) => void
   onSearch?: (value: string) => void
   label: string
+  /** Shown in the field. It is not the accessible name. */
+  placeholder?: string
+  /** Connects another label. The field name stays `label`. */
+  id?: string
   results?: ReactNode
   className?: string
   classNames?: SearchFieldClassNames
 }
 
 /** Finds items in a set the caller owns. Proposed: this composes Text Input and does not run the query. */
-export function SearchField({ value, onChange, onSearch, label, results, className, classNames }: SearchFieldProps) {
+export function SearchField({ value, onChange, onSearch, label, placeholder, id, results, className, classNames }: SearchFieldProps) {
   const open = results !== undefined && results !== null && results !== false
   return (
     <div className={cx("jw-search-field", className)} role="search" data-expanded={open ? "true" : "false"}>
       <TextInput
         className={classNames?.input}
         type="search"
+        id={id}
+        placeholder={placeholder}
         value={value}
         onChange={onChange}
         aria-label={label}

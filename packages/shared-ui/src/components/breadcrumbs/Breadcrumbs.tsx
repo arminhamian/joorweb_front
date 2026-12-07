@@ -1,7 +1,8 @@
 import { cx } from "../class-names.ts"
 
 export interface BreadcrumbItem {
-  href: string
+  /** Omitted or blank items are text. The component does not invent an href. */
+  href?: string
   label: string
   current?: boolean
 }
@@ -24,19 +25,25 @@ export function Breadcrumbs({ label, items, className, classNames }: Breadcrumbs
   return (
     <nav className={cx("jw-breadcrumbs", className)} aria-label={label}>
       <ol className={classNames?.list}>
-        {items.map((item) => (
-          <li key={`${item.href}:${item.label}`} className={classNames?.item} data-current={item.current ? "true" : undefined}>
-            {item.current ? (
-              <span className={classNames?.link} aria-current="page">
-                {item.label}
-              </span>
-            ) : (
-              <a className={classNames?.link} href={item.href}>
-                {item.label}
-              </a>
-            )}
-          </li>
-        ))}
+        {items.map((item) => {
+          const href = item.href?.trim() ?? ""
+          const linked = href.length > 0 && !item.current
+          return (
+            <li key={`${href}:${item.label}`} className={classNames?.item} data-current={item.current ? "true" : undefined}>
+              {item.current ? (
+                <span className={classNames?.link} aria-current="page">
+                  {item.label}
+                </span>
+              ) : linked ? (
+                <a className={classNames?.link} href={href}>
+                  {item.label}
+                </a>
+              ) : (
+                <span className={classNames?.link}>{item.label}</span>
+              )}
+            </li>
+          )
+        })}
       </ol>
     </nav>
   )

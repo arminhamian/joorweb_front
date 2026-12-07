@@ -4,7 +4,8 @@ import { cx } from "../class-names.ts"
 export interface TabItem<Id extends string = string> {
   id: Id
   label: string
-  panel: ReactNode
+  /** Omitted when the page renders that tab’s content outside this component. */
+  panel?: ReactNode
   disabled?: boolean
 }
 
@@ -95,7 +96,7 @@ export function Tabs<Id extends string>({
               type="button"
               role="tab"
               aria-selected={selected}
-              aria-controls={panelId}
+              aria-controls={tab.panel === undefined ? undefined : panelId}
               disabled={tab.disabled}
               data-selected={selected ? "true" : "false"}
               data-disabled={tab.disabled ? "true" : undefined}
@@ -111,6 +112,7 @@ export function Tabs<Id extends string>({
         })}
       </div>
       {tabs.map((tab) => {
+        if (tab.panel === undefined) return null
         const tabId = `${baseId}-${tab.id}-tab`
         const panelId = `${baseId}-${tab.id}-panel`
         const selected = tab.id === value
