@@ -86,7 +86,9 @@
   font-size: 12px;
 }
 
-.panel-foot b {
+.panel-foot b,
+.panel-foot a {
   color: #334155;
   font-weight: 700;
+  text-decoration: none;
 }

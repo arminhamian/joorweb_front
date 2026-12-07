@@ -23,10 +23,18 @@ export async function resolve(specifier, context, nextResolve) {
 }
 
 export async function load(url, context, nextLoad) {
-  if (url.endsWith('.css')) {
+  const path = url.split('?')[0]
+  if (path.endsWith('.css')) {
     return {
       format: 'module',
       source: 'export default ""\n',
+      shortCircuit: true,
+    }
+  }
+  if (/\.(?:gif|png|jpe?g|svg|webp|avif|woff2?|ttf|eot)$/i.test(path)) {
+    return {
+      format: 'module',
+      source: 'export default "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"\n',
       shortCircuit: true,
     }
   }

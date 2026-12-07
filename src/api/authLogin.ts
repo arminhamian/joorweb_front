@@ -48,12 +48,19 @@ export type LoginSession = {
   expires_at: string
 }
 
+export type LoginUser = {
+  first_name: string | null
+  last_name: string | null
+  display_name: string | null
+}
+
 export type LoginResponse = {
   data: {
     token: string
     token_type: 'Bearer'
     session: LoginSession
     areas: LoginArea[]
+    user: LoginUser
   }
 }
 
@@ -212,6 +219,16 @@ function parseArea(value: unknown): LoginArea {
   }
 }
 
+function parseUser(value: unknown): LoginUser {
+  const item = record(value)
+  exactKeys(item, ['first_name', 'last_name', 'display_name'])
+  return {
+    first_name: textOrNull(item.first_name),
+    last_name: textOrNull(item.last_name),
+    display_name: textOrNull(item.display_name),
+  }
+}
+
 function parseSession(value: unknown): LoginSession {
   const item = record(value)
   exactKeys(item, [
@@ -248,7 +265,7 @@ export function parseLoginResponse(body: unknown): LoginResponse {
   const root = record(body)
   exactKeys(root, ['data'])
   const data = record(root.data)
-  exactKeys(data, ['token', 'token_type', 'session', 'areas'])
+  exactKeys(data, ['token', 'token_type', 'session', 'areas', 'user'])
   const token = text(data, 'token')
   if (!tokenPattern.test(token)) reject('The login response did not match the expected structure.')
   if (data.token_type !== 'Bearer') reject('The login response did not match the expected structure.')
@@ -258,6 +275,7 @@ export function parseLoginResponse(body: unknown): LoginResponse {
       token_type: 'Bearer',
       session: parseSession(data.session),
       areas: list(data.areas).map(parseArea),
+      user: parseUser(data.user),
     },
   }
 }

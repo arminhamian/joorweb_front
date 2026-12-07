@@ -1,5 +1,7 @@
 # API
 
+**وضعیت سند: Needs Review.** این برچسب تصویب نیست.
+
 این پوشه مرجع مرکزی مستندات API داخل `frontend-knowledge` است. نام فایل‌ها با قرارداد همین درخت یکی است: حروف کوچک و خط تیره، مانند `architecture/frontend-architecture.md`. جدول آخر، نام هر سند را با نقش درخواستی‌اش جفت می‌کند.
 
 ## هدف
@@ -27,8 +29,9 @@
 | `openapi` | `3.1.1` |
 | `info.title` | `Joorweb API v1` |
 | `info.version` | `1.29.0-phase1-order-state-cod-module-catalog-a1` |
-| تعداد `paths` | ۸۱ |
-| تعداد operation | ۸۱ |
+| تعداد `paths` در GET مورخ ۲۰۲۶-۱۲-۰۲ | ۸۱ |
+| تعداد `paths` در GET مورخ ۲۰۲۶-۱۲-۰۷ ساعت ۱۸:۱۶ آسیا/تهران | ۸۷. جدول فهرست در این تغییر بازشماری نشده است |
+| تعداد `paths` در GET مورخ ۲۰۲۶-۱۲-۰۷ ساعت ۱۹:۰۵ آسیا/تهران | ۸۷. همان نسخه. جدول دوباره بازشماری نشده است |
 | method همهٔ operationها | `POST` |
 
 ## سلسله‌مراتب
@@ -68,18 +71,18 @@
 
 ## وضعیت فعلی
 
-لایهٔ مرکزی، فهرست، و قرارداد `authLogin` نوشته شده‌اند. Login اولین مصرف‌کنندهٔ کلاینت است. نشست پایدار و BFF هنوز ساخته نشده‌اند.
+لایهٔ مرکزی، فهرست، و قرارداد `authLogin` نوشته شده‌اند. قرارداد `platformStoresGet` و `moduleCatalogGet` از روی GET مورخ ۷ دسامبر ۲۰۲۶ در [platform-stores-get.md](platform-stores-get.md) و [module-catalog-get.md](module-catalog-get.md) است. GET ساعت ۱۹:۰۵ آسیا/تهران همان نسخه را دید و قرارداد `storeCreate`، `moduleGrant`، `moduleRevoke`، و انتخاب کاتالوگ فروشگاه از همان بدنه نوشته شد. همه Needs Review هستند. `StoresApi` و `StoreCatalogSelectionsApi` در کد هستند. کلاس عضویت و `ModulesApi` ساخته نشده‌اند.
 
 زیرساخت عمومی در `src/api` بستهٔ ریشهٔ Vite پیاده شده است: پیکربندی مرکزی با یک `baseUrl`، متغیر `VITE_API_BASE_URL` و مقدار اولیهٔ `https://api.joorweb.ir`، ساخت URL داخل همان پیشوند، اجرای HTTP، بدنهٔ JSON و `FormData`، پردازش پاسخ با `successStatuses` صریح، خطای نرمال‌شده، و اعتبارسنجی اختیاری پیش از ارسال. این توضیح وضعیت کد است و تصمیم APPROVED تازه‌ای نیست. بستهٔ جداگانهٔ `api-client` ساخته نشده است.
 
-`authLogin` با `auth: "none"` به کلاینت وصل است و Bearer روی همان درخواست نیست. BFF، کوکی، و نگه‌داری توکن Bearer در مرورگر ساخته نشده‌اند و **PENDING BACKEND CONFIRMATION** می‌مانند. پاسخ موفق Login نشست پنل نمی‌سازد.
+`authLogin` با `auth: "none"` به کلاینت وصل است و Bearer روی همان درخواست نیست. پاسخ موفق Login نشست پنل را در `localStorage` کلید `joorweb.panel.session.v1` می‌سازد. رمز ذخیره نمی‌شود. واقعیت نشست در [token-and-session-lifecycle.md](token-and-session-lifecycle.md) است. BFF و کوکی هنوز **PENDING BACKEND CONFIRMATION** هستند و این کلید را حذف نمی‌کنند.
 
 **verified backend fact.** فایل [api-integration.md](../development/api-integration.md) از قبل وجود دارد و خالی است. این پوشه جای آن فایل را نمی‌گیرد و آن را تغییر نداده است.
 
 ## ترتیب الزامی کارهای بعدی
 
-1. Authentication / Login. قرارداد `authLogin` در [auth-login.md](auth-login.md) است. نشست پایدار هنوز به BFF وابسته است و در صفحه ساخته نمی‌شود.
-2. ماژول‌های بعدی پس از همان سند، و فقط از روی فهرست [api-catalog.md](api-catalog.md).
+1. Authentication / Login. قرارداد `authLogin` در [auth-login.md](auth-login.md) است. نشست پنل در کلید `joorweb.panel.session.v1` است و به مسیر `apps/admin` وابسته نیست.
+2. قراردادهای بعدی فقط از روی فهرست [api-catalog.md](api-catalog.md) و spec همان operation. شکل کلاس در [architecture.md](architecture.md) است و هنوز پیاده نشده است.
 
 ## اسناد این پوشه
 
@@ -95,6 +98,12 @@
 | ENVIRONMENTS | [environments.md](environments.md) |
 | API-CATALOG | [api-catalog.md](api-catalog.md) |
 | AUTH-LOGIN | [auth-login.md](auth-login.md) |
+| PLATFORM-STORES-GET | [platform-stores-get.md](platform-stores-get.md) |
+| MODULE-CATALOG-GET | [module-catalog-get.md](module-catalog-get.md) |
+| STORE-CREATE | [store-create.md](store-create.md) |
+| MODULE-GRANT | [module-grant.md](module-grant.md) |
+| MODULE-REVOKE | [module-revoke.md](module-revoke.md) |
+| PLATFORM-STORE-CATALOG-SELECTION | [platform-store-catalog-selection.md](platform-store-catalog-selection.md) |
 | decisions | [decisions/README.md](decisions/README.md) |
 
 ## اسناد مرتبط

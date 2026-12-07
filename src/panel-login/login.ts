@@ -1,11 +1,13 @@
-import { authLogin } from '../api/authLogin.ts'
+import { authLogin, type LoginArea, type LoginUser } from '../api/authLogin.ts'
 import type { ApiError } from '../api/errors.ts'
 import { domainForLogin, type LoginContextResult } from '../login/resolveLoginContext.ts'
 import { productionLoginContexts, type LoginContextRow } from '../login/loginContextRegistry.ts'
+import { panelAreaDomain, selectLoginArea } from '../platform-panel/selectLoginArea.ts'
 import { panelCopy } from './copy.ts'
+import { saveStoredPanelSession } from './storedSession.ts'
 
 export type LoginOutcome =
-  | { ok: true; session: 'not-established' }
+  | { ok: true; session: 'not-established'; area: LoginArea; user: LoginUser }
   | { ok: false; message: string }
 
 export type LoginSubmitOptions = {
@@ -57,8 +59,8 @@ export async function submitPanelLogin(
   }
   const allowed = domainForLogin(context, options.registry ?? productionLoginContexts)
   if (!allowed) return { ok: false, message: panelCopy.contextBlocked }
-  const domain = context.hostname.trim().toLowerCase()
-  if (domain === '') return { ok: false, message: panelCopy.contextBlocked }
+  const domain = panelAreaDomain(context.hostname)
+  if (domain.trim() === '') return { ok: false, message: panelCopy.contextBlocked }
   const result = await authLogin(
     { domain, username, password },
     {
@@ -68,5 +70,15 @@ export async function submitPanelLogin(
     },
   )
   if (!result.ok) return { ok: false, message: messageFor(result.error) }
-  return { ok: true, session: 'not-established' }
+  const selected = selectLoginArea(context, result.body.data.areas)
+  if (!selected.ok) return { ok: false, message: panelCopy.invalidArea }
+  saveStoredPanelSession({
+    token: result.body.data.token,
+    token_type: result.body.data.token_type,
+    expires_at: result.body.data.session.expires_at,
+    username,
+    user: result.body.data.user,
+    area: selected.area,
+  })
+  return { ok: true, session: 'not-established', area: selected.area, user: result.body.data.user }
 }

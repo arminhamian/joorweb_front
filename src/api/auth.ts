@@ -21,6 +21,26 @@ export const noAuthBoundary: ApiAuthBoundary = {
   },
 }
 
+let activeBoundary: ApiAuthBoundary = noAuthBoundary
+let onUnauthorized: () => void = () => undefined
+
+/** The panel session module installs this. Login stays on `auth: 'none'`. */
+export function setApiAuthBoundary(boundary: ApiAuthBoundary): void {
+  activeBoundary = boundary
+}
+
+export function currentApiAuthBoundary(): ApiAuthBoundary {
+  return activeBoundary
+}
+
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler
+}
+
+export function notifyUnauthorized(): void {
+  onUnauthorized()
+}
+
 export function authorizationValue(headers: Record<string, string> | undefined): string | undefined {
   if (!headers) return undefined
   const found = Object.entries(headers).find(([key]) => key.toLowerCase() === 'authorization')

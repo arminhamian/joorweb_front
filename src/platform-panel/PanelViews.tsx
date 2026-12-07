@@ -1,0 +1,991 @@
+import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { Badge as SharedBadge, Button, Card, ChartContainer, DataTable, EmptyState, FormField, MetricCard, PageHeader, Pagination, SearchField, Select, TableToolbar, Tabs, TextInput, type SelectOption } from '@joorweb/shared-ui'
+import { ColumnChart, LineChart } from './charts.tsx'
+import { createDemoDb, type DemoDb } from './demoDb.ts'
+import { moduleName, storeName, userName, walletBalance } from './demoDb.ts'
+import {
+  assignmentStatusLabel,
+  attributeTypeLabel,
+  entityLabel,
+  fa,
+  invoiceStatusLabel,
+  jd,
+  jdl,
+  jdt,
+  moduleStatusLabel,
+  money,
+  roleLabel,
+  storeStatusLabel,
+  toman,
+  toneFor,
+  txLabel,
+  txSign,
+  userStatusLabel,
+} from './format.ts'
+import { AttributeColorCode, AttributeColorDots, AttributeColorField, AttributeColorSwatch } from './AttributeColorControl.tsx'
+import { AssignmentRecordDialog, AttributeRecordDialog, ModuleRecordDialog, SampleConfirm, UserRecordDialog, WalletMoveDialog, sampleSaved } from './recordForms.tsx'
+import { StoreCreateDialog } from './storeCreateDialog.tsx'
+import { attributeColorDefault, attributeValueName, nextAttributeValueId, storedAttributeColor } from './attributeColor.ts'
+import type { MenuPageId, PanelTarget } from './sourcePages.ts'
+import { usePanelViewerName } from './panelViewer.ts'
+import {
+  moduleCatalogGet,
+  type ModuleCatalogGetResponse,
+} from '../api/moduleCatalogGet.ts'
+import { StoresApi } from '../api/storesApi.ts'
+import type { PlatformStoreSummary, PlatformStoresGetResponse } from '../api/platformStoresGet.ts'
+import { currentStoredPanelSession } from '../panel-login/storedSession.ts'
+
+function catalogClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, gcTime: 0 } },
+  })
+}
+
+const day = 864e5
+
+export type PanelBodyProps = {
+  db: DemoDb
+  now: number
+  view: PanelTarget
+  onOpen: (target: PanelTarget) => void
+  onChange: (db: DemoDb) => void
+  onToast: (message: string, ok?: boolean) => void
+}
+
+function Badge({ status, label }: { status: string; label: string }) {
+  return <SharedBadge className={`pp-badge tone-${toneFor(status)}`}>{label}</SharedBadge>
+}
+
+function choices(all: string, items: readonly (readonly [string, string])[]): SelectOption[] {
+  return [{ value: '', label: all }, ...items.map(([value, label]) => ({ value, label }))]
+}
+
+function Head({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
+  return (
+    <PageHeader
+      className="pp-head"
+      title={title}
+      subtitle={sub}
+      classNames={{ subtitle: 'pp-sub', actions: 'pp-actions' }}
+      actions={children}
+    />
+  )
+}
+
+function dailyRevenue(db: DemoDb, now: number, count: number): number[] {
+  const mrr = db.subscriptions.filter((item) => item.status === 'active').reduce((sum, item) => sum + item.price, 0)
+  const extra = db.transactions.filter((item) => item.type === 'module' && now - item.date < count * day).reduce((sum, item) => sum + item.amount, 0)
+  const daily = (mrr + extra) / count
+  let seed = 77
+  const random = () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+  return Array.from({ length: count }, (_, index) => Math.max(0, Math.round(daily * (0.72 + 0.38 * Math.sin(index * 0.65) + 0.16 * Math.sin(index * 1.35)) * (0.88 + random() * 0.28))))
+}
+
+function Pager({ total, page, per, onPage }: { total: number; page: number; per: number; onPage: (page: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / per))
+  return (
+    <div className="pp-pager">
+      <span>{`نمایش ${fa(Math.min(total, (page - 1) * per + 1) || 0)} تا ${fa(Math.min(total, page * per))} از ${fa(total)} مورد`}</span>
+      <Pagination label="صفحه‌ها" page={page} pageCount={pages} onPageChange={onPage} formatPage={fa} classNames={{ list: 'pp-pages' }} />
+    </div>
+  )
+}
+
+export function PanelModulePage(props: PanelBodyProps & { moduleCode: MenuPageId }) {
+  switch (props.moduleCode) {
+    case 'dashboard':
+      return <Dashboard {...props} />
+    case 'stores':
+      return <StoresArea {...props} />
+    case 'users':
+      if (props.view.page === 'user') return <UserDetail {...props} id={props.view.id} />
+      return <Users {...props} />
+    case 'accounting':
+      return <Accounting {...props} />
+    case 'modules':
+      return <Modules {...props} />
+    case 'assignments':
+      return <Assignments {...props} />
+    case 'attributes':
+      return <Attributes {...props} />
+    case 'notifications':
+      return <Notifications {...props} />
+    case 'settings':
+      return <Settings {...props} />
+    default: {
+      const unreachable: never = props.moduleCode
+      return unreachable
+    }
+  }
+}
+
+export function PanelBody(props: PanelBodyProps) {
+  const moduleCode = props.view.page === 'store' ? 'stores' : props.view.page === 'user' ? 'users' : props.view.page
+  return <PanelModulePage {...props} moduleCode={moduleCode} />
+}
+
+function Dashboard({ db, now, onOpen }: PanelBodyProps) {
+  const viewerName = usePanelViewerName()
+  const activeStores = db.stores.filter((store) => store.status === 'active').length
+  const activeUsers = db.users.filter((user) => user.status === 'active').length
+  const mrr = db.subscriptions.filter((item) => item.status === 'active').reduce((sum, item) => sum + item.price, 0)
+  const activeMods = db.modules.filter((item) => item.status === 'active').length
+  const sales = useMemo(() => dailyRevenue(db, now, 30), [db, now])
+  const labels = Array.from({ length: 30 }, (_, index) => jd(now - (29 - index) * day, { month: 'numeric', day: 'numeric' }))
+  const parts: [string, number, string][] = [
+    ['پایه', db.stores.filter((store) => store.plan === 'basic').length, '#94a3b8'],
+    ['حرفه‌ای', db.stores.filter((store) => store.plan === 'pro').length, '#6366f1'],
+    ['سازمانی', db.stores.filter((store) => store.plan === 'org').length, '#7c3aed'],
+  ]
+  const recent = db.transactions.slice(0, 7)
+  const soon = db.assignments.filter((item) => item.status === 'active' && item.expiry - now < 14 * day && item.expiry > now)
+  const newest = [...db.stores].sort((a, b) => b.created - a.created).slice(0, 5)
+  return (
+    <div>
+      <Head title={viewerName === '' ? 'سلام، روز خوبی داشته باشید 👋' : `سلام ${viewerName}، روز خوبی داشته باشید 👋`} sub={`${jdl(now)} · خلاصهٔ وضعیت پلتفرم جوروب`}>
+        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => onOpen({ page: 'stores' })}>+ فروشگاه جدید</Button>
+      </Head>
+      <div className="pp-grid pp-kpis">
+        <Kpi label="فروشگاه‌های فعال" value={fa(activeStores)} delta={`+${fa(2)}`} icon="🏬" tone="tone-indigo" />
+        <Kpi label="کاربران فعال" value={fa(activeUsers)} delta={`+${fa(3)}`} icon="👥" tone="tone-sky" />
+        <Kpi label="درآمد اشتراک ماهانه" value={money(mrr)} extra="تومان" delta="+۱۱٫۲٪" icon="💰" tone="tone-emerald" />
+        <Kpi label="ماژول‌های فعال" value={`${fa(activeMods)} از ${fa(db.modules.length)}`} delta="۰٪" icon="🧩" tone="tone-violet" />
+      </div>
+      <div className="pp-grid pp-split pp-gap">
+        <Card className="pp-card pp-pad">
+          <ChartContainer
+            label="روند درآمد ماژول و اشتراک"
+            series={[{ id: 'revenue', label: 'مبلغ', points: sales.map((value, index) => ({ x: labels[index] ?? '', y: money(value) })) }]}
+            table={false}
+          >
+            <p className="pp-faint">مبالغ به میلیون تومان · ۳۰ روز گذشته</p>
+            <LineChart values={sales} labels={labels} />
+          </ChartContainer>
+        </Card>
+        <Card className="pp-card pp-pad">
+          <ChartContainer
+            label="توزیع طرح فروشگاه‌ها"
+            series={[{ id: 'plans', label: 'تعداد', points: parts.map(([label, value]) => ({ x: label, y: fa(value) })) }]}
+            table={false}
+          >
+            <ColumnChart parts={parts} />
+          </ChartContainer>
+        </Card>
+      </div>
+      <div className="pp-grid pp-split pp-gap">
+        <Card className="pp-card">
+          <div className="pp-pad" style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <b>آخرین تراکنش‌های حسابداری</b>
+            <Button weight="tertiary" type="button" className="pp-note" onClick={() => onOpen({ page: 'accounting' })}>همهٔ حسابداری ←</Button>
+          </div>
+          <div className="pp-table-wrap">
+            <DataTable
+              label="آخرین تراکنش‌های حسابداری"
+              rows={recent.map((tx) => ({ id: String(tx.id), tx }))}
+              onRowClick={(row) => onOpen({ page: 'user', id: row.tx.userId })}
+              columns={[
+                { id: 'user', header: 'کاربر', cell: (row) => userName(db, row.tx.userId) },
+                { id: 'desc', header: 'شرح', cell: (row) => <div className="pp-clip">{row.tx.desc}</div> },
+                { id: 'date', header: 'تاریخ', cell: (row) => <span className="pp-num pp-muted">{jdt(row.tx.date)}</span> },
+                { id: 'amount', header: 'مبلغ', cell: (row) => <span className={`pp-num ${txSign(row.tx.type) > 0 ? 'is-pos' : 'is-neg'}`}>{`${txSign(row.tx.type) > 0 ? '+' : '−'} ${toman(row.tx.amount)}`}</span> },
+                { id: 'type', header: 'نوع', cell: (row) => <Badge status={row.tx.type} label={txLabel[row.tx.type]} /> },
+              ]}
+            />
+          </div>
+        </Card>
+        <div className="pp-stack">
+          <Card className="pp-card pp-pad">
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <b>فروشگاه‌های تازه</b>
+              <Button weight="tertiary" type="button" className="pp-note" onClick={() => onOpen({ page: 'stores' })}>همه ←</Button>
+            </div>
+            <div className="pp-stack" style={{ marginTop: 12 }}>
+              {newest.map((store) => (
+                <Button key={store.id} weight="tertiary" type="button" className="pp-rowline" onClick={() => onOpen({ page: 'store', id: store.id })}>
+                  <span>{store.icon}</span>
+                  <span style={{ flex: 1 }}>
+                    <b style={{ display: 'block' }}>{store.name}</b>
+                    <span className="pp-faint">{userName(db, store.ownerId)} · {jd(store.created)}</span>
+                  </span>
+                  <Badge status={store.status} label={storeStatusLabel[store.status]} />
+                </Button>
+              ))}
+            </div>
+          </Card>
+          <Card className="pp-card pp-pad">
+            <b>ماژول‌های در حال انقضا</b>
+            <div className="pp-stack" style={{ marginTop: 12 }}>
+              {soon.length === 0 ? <p className="pp-note">مورد فوری‌ای نیست.</p> : soon.slice(0, 5).map((item) => (
+                <Button key={item.id} weight="tertiary" type="button" className="pp-rowline" onClick={() => onOpen({ page: 'assignments' })}>
+                  <span className="pp-kpi-ic tone-amber">⏳</span>
+                  <span>
+                    <span style={{ display: 'block' }}>{moduleName(db, item.moduleId)} · {userName(db, item.userId)}</span>
+                    <span className="pp-faint">تا {jd(item.expiry)}</span>
+                  </span>
+                </Button>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Kpi({ label, value, extra, delta, icon, tone }: { label: string; value: string; extra?: string; delta: string; icon: string; tone: string }) {
+  return (
+    <Card className="pp-card pp-pad pp-kpi">
+      <MetricCard
+        label={label}
+        value={extra ? `${value} ${extra}` : value}
+        icon={<span className={`pp-kpi-ic ${tone}`}>{icon}</span>}
+        classNames={{ label: 'pp-note', value: 'pp-num' }}
+      />
+      <p className={delta.startsWith('−') ? 'pp-down' : 'pp-up'}>{delta} <span className="pp-faint">نسبت به ماه قبل</span></p>
+    </Card>
+  )
+}
+
+function storePage(data: PlatformStoresGetResponse['data']): { rows: PlatformStoreSummary[]; total: string; hasMore: boolean; next: string | null } {
+  if ('items' in data) {
+    return { rows: data.items, total: data.total_count, hasMore: data.has_more, next: data.next_after_id }
+  }
+  return { rows: [data.store], total: '1', hasMore: false, next: null }
+}
+
+function shownTime(value: string): string {
+  const parsed = Date.parse(value)
+  if (Number.isNaN(parsed)) return value
+  return jdt(parsed)
+}
+
+function StoresArea(props: PanelBodyProps) {
+  const [afterId, setAfterId] = useState<string | null>(null)
+  if (props.view.page === 'store' && 'storeId' in props.view) {
+    return <StoreSummaryPage {...props} storeId={props.view.storeId} storeTypeCode={props.view.storeTypeCode} />
+  }
+  if (props.view.page === 'store') return <StoreRecordUnavailable onOpen={props.onOpen} />
+  return <Stores {...props} afterId={afterId} onAfterId={setAfterId} />
+}
+
+function Stores(props: PanelBodyProps & { afterId: string | null; onAfterId: (afterId: string | null) => void }) {
+  const [client] = useState(catalogClient)
+  return (
+    <QueryClientProvider client={client}>
+      <StoresCatalog {...props} />
+    </QueryClientProvider>
+  )
+}
+
+function StoresCatalog({ onOpen, afterId, onAfterId }: PanelBodyProps & { afterId: string | null; onAfterId: (afterId: string | null) => void }) {
+  const [creating, setCreating] = useState(false)
+  const signedIn = currentStoredPanelSession() !== null
+  const query = useQuery({
+    queryKey: ['platformStoresGet', afterId],
+    enabled: signedIn,
+    queryFn: async () => {
+      const result = await StoresApi.get(afterId ? { after_id: afterId } : {})
+      if (!result.ok) throw new Error('catalog-request-failed')
+      return result.body
+    },
+  })
+  const page = query.data ? storePage(query.data.data) : null
+  return (
+    <div>
+      <Head title="فروشگاه‌ها" sub={page ? `${fa(page.total)} فروشگاه` : 'فروشگاه‌ها'}>
+        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setCreating(true)}>+ فروشگاه جدید</Button>
+      </Head>
+      {creating ? (
+        <StoreCreateDialog
+          key="new-store"
+          onClose={() => setCreating(false)}
+          onCreated={(storeId, storeTypeCode) => onOpen({ page: 'store', storeId, storeTypeCode })}
+        />
+      ) : null}
+      <Card className="pp-card">
+        {query.isLoading ? <p className="pp-note">در حال دریافت</p> : null}
+        {query.isError ? (
+          <div className="pp-actions">
+            <p className="pp-note">دریافت فروشگاه‌ها انجام نشد.</p>
+            <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => { void query.refetch() }}>تلاش دوباره</Button>
+          </div>
+        ) : null}
+        {page && page.rows.length === 0 ? <EmptyState className="pp-empty-inline" title="فروشگاهی نیست" /> : null}
+        {page && page.rows.length > 0 ? (
+          <div className="pp-table-wrap">
+            <DataTable
+              label="فروشگاه‌ها"
+              rows={page.rows.map((store) => ({ id: store.store_id, store }))}
+              onRowClick={(row) => onOpen({ page: 'store', storeId: row.store.store_id, storeTypeCode: row.store.store_type_code })}
+              columns={[
+                { id: 'name', header: 'فروشگاه', cell: (row) => <b>{row.store.name}</b> },
+                { id: 'type', header: 'نوع', cell: (row) => <span dir="ltr">{row.store.store_type_code}</span> },
+                { id: 'parent', header: 'بالادست', cell: (row) => row.store.parent_store_name },
+                { id: 'created', header: 'ایجاد', cell: (row) => <span className="pp-num">{shownTime(row.store.created_at)}</span> },
+                { id: 'status', header: 'وضعیت', cell: (row) => <Badge status={row.store.status} label={row.store.status} /> },
+              ]}
+            />
+          </div>
+        ) : null}
+        {page && (afterId || (page.hasMore && page.next)) ? (
+          <div className="pp-actions">
+            {afterId ? <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => onAfterId(null)}>از ابتدا</Button> : null}
+            {page.hasMore && page.next ? <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => onAfterId(page.next)}>ادامه</Button> : null}
+          </div>
+        ) : null}
+      </Card>
+    </div>
+  )
+}
+
+function StoreRecordUnavailable({ onOpen }: { onOpen: (target: PanelTarget) => void }) {
+  return (
+    <div>
+      <Head title="فروشگاه پیدا نشد">
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => onOpen({ page: 'stores' })}>فروشگاه‌ها</Button>
+      </Head>
+      <EmptyState className="pp-empty" title="این فروشگاه وجود ندارد" />
+    </div>
+  )
+}
+
+function StoreSummaryPage(props: PanelBodyProps & { storeId: string; storeTypeCode: string }) {
+  const [client] = useState(catalogClient)
+  return (
+    <QueryClientProvider client={client}>
+      <StoreSummary {...props} />
+    </QueryClientProvider>
+  )
+}
+
+function StoreSummary({ onOpen, storeId, storeTypeCode }: PanelBodyProps & { storeId: string; storeTypeCode: string }) {
+  const signedIn = currentStoredPanelSession() !== null
+  const query = useQuery({
+    queryKey: ['platformStoresGet', 'detail', storeId, storeTypeCode],
+    enabled: signedIn,
+    queryFn: async () => {
+      const result = await StoresApi.get({ target_store_id: storeId, store_type_code: storeTypeCode })
+      if (!result.ok) throw new Error('catalog-request-failed')
+      if (!('store' in result.body.data)) throw new Error('catalog-request-failed')
+      return result.body.data.store
+    },
+  })
+  const store = query.data
+  return (
+    <div>
+      <Head title={store ? store.name : 'فروشگاه'}>
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => onOpen({ page: 'stores' })}>فروشگاه‌ها</Button>
+      </Head>
+      {query.isLoading ? <p className="pp-note">در حال دریافت</p> : null}
+      {query.isError ? (
+        <div className="pp-actions">
+          <p className="pp-note">دریافت فروشگاه انجام نشد.</p>
+          <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => { void query.refetch() }}>تلاش دوباره</Button>
+        </div>
+      ) : null}
+      {!query.isLoading && !query.isError && !store ? <EmptyState className="pp-empty" title="این فروشگاه وجود ندارد" /> : null}
+      {store ? (
+        <Card className="pp-card pp-pad">
+          <p>شناسه: <span className="pp-num" dir="ltr">{store.store_id}</span></p>
+          <p>نام: {store.name}</p>
+          <p>وضعیت: <Badge status={store.status} label={store.status} /></p>
+          <p>نوع: <span dir="ltr">{store.store_type_code}</span></p>
+          <p>شناسهٔ بالادست: <span className="pp-num" dir="ltr">{store.parent_store_id}</span></p>
+          <p>نام بالادست: {store.parent_store_name}</p>
+          <p>نوع بالادست: <span dir="ltr">{store.parent_store_type_code}</span></p>
+          <p>ایجاد: <span className="pp-num">{shownTime(store.created_at)}</span></p>
+        </Card>
+      ) : null}
+    </div>
+  )
+}
+
+function Users({ db, onOpen, onChange, onToast }: PanelBodyProps) {
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState('')
+  const [role, setRole] = useState('')
+  const [page, setPage] = useState(1)
+  const [creating, setCreating] = useState(false)
+  const filtered = db.users.filter((user) => {
+    const text = query.trim()
+    const matches = text === '' || user.name.includes(text) || user.mobile.includes(text) || user.email.includes(text) || user.company.includes(text)
+    return matches && (status === '' || user.status === status) && (role === '' || user.role === role)
+  })
+  const rows = filtered.slice((page - 1) * 10, page * 10)
+  return (
+    <div>
+      <Head title="کاربران" sub={`${fa(db.users.length)} کاربر پلتفرم`}>
+        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setCreating(true)}>+ افزودن کاربر</Button>
+      </Head>
+      {creating ? (
+        <UserRecordDialog
+          key="new-user"
+          db={db}
+          editingId={null}
+          onClose={() => setCreating(false)}
+          onSaved={onToast}
+          onChange={(next) => {
+            onChange(next)
+            setQuery('')
+            setStatus('')
+            setRole('')
+            setPage(Math.max(1, Math.ceil(next.users.length / 10)))
+          }}
+        />
+      ) : null}
+      <Card className="pp-card">
+        <TableToolbar
+          label="فیلتر کاربران"
+          classNames={{ filters: 'pp-filters' }}
+          filters={(
+            <>
+              <SearchField classNames={{ input: 'pp-input pp-wide' }} label="نام، موبایل، ایمیل یا شرکت" id="pp-users-search" placeholder="نام، موبایل، ایمیل یا شرکت…" value={query} onChange={(value) => { setQuery(value); setPage(1) }} />
+              <Select className="pp-input pp-mid" aria-label="وضعیت کاربر" value={status} onChange={(value) => { setStatus(value); setPage(1) }} options={choices('همهٔ وضعیت‌ها', [['active', 'فعال'], ['pending', 'در انتظار'], ['suspended', 'معلق']])} />
+              <Select className="pp-input pp-mid" aria-label="نقش کاربر" value={role} onChange={(value) => { setRole(value); setPage(1) }} options={choices('همهٔ نقش‌ها', Object.entries(roleLabel))} />
+            </>
+          )}
+        />
+        <div className="pp-table-wrap">
+          <DataTable
+            label="کاربران"
+            rows={rows.map((user) => ({ id: String(user.id), user }))}
+            onRowClick={(row) => onOpen({ page: 'user', id: row.user.id })}
+            columns={[
+              { id: 'name', header: 'کاربر', cell: (row) => <><b>{row.user.name}</b><div className="pp-faint" dir="ltr">{row.user.email}</div></> },
+              { id: 'mobile', header: 'موبایل', cell: (row) => <span className="pp-num">{fa(row.user.mobile)}</span> },
+              { id: 'role', header: 'نقش', cell: (row) => roleLabel[row.user.role] },
+              { id: 'city', header: 'شهر', cell: (row) => row.user.city },
+              { id: 'balance', header: 'موجودی', cell: (row) => <span className="pp-num">{toman(walletBalance(db, row.user.id))}</span> },
+              { id: 'status', header: 'وضعیت', cell: (row) => <Badge status={row.user.status} label={userStatusLabel[row.user.status]} /> },
+            ]}
+          />
+        </div>
+        <Pager total={filtered.length} page={page} per={10} onPage={setPage} />
+      </Card>
+    </div>
+  )
+}
+
+function UserDetail({ db, id, onOpen, onChange, onToast }: PanelBodyProps & { id: number }) {
+  const [editing, setEditing] = useState(false)
+  const [money, setMoney] = useState<'charge' | 'debit' | null>(null)
+  const user = db.users.find((item) => item.id === id)
+  if (!user) return <div><Head title="کاربر پیدا نشد" /><EmptyState className="pp-empty" title="این کاربر وجود ندارد" /></div>
+  const txs = db.transactions.filter((item) => item.userId === user.id).slice(0, 12)
+  const stores = db.stores.filter((item) => item.ownerId === user.id)
+  return (
+    <div>
+      <Head title={user.name} sub={`${user.company} · عضو از ${jdl(user.joined)}`}>
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setEditing(true)}>ویرایش</Button>
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setMoney('charge')}>+ شارژ کیف پول</Button>
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setMoney('debit')}>برداشت / بدهکار</Button>
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => onOpen({ page: 'users' })}>کاربران</Button>
+        {money ? (
+          <WalletMoveDialog
+            key={money}
+            mode={money}
+            userId={user.id}
+            userName={user.name}
+            db={db}
+            onClose={() => setMoney(null)}
+            onChange={onChange}
+            onSaved={onToast}
+          />
+        ) : null}
+        {editing ? (
+          <UserRecordDialog
+            key={user.id}
+            db={db}
+            editingId={user.id}
+            onClose={() => setEditing(false)}
+            onChange={onChange}
+            onSaved={onToast}
+          />
+        ) : null}
+      </Head>
+      <Card className="pp-card pp-pad">
+        <Badge status={user.status} label={userStatusLabel[user.status]} />
+        <p>نقش: {roleLabel[user.role]}</p>
+        <p>موجودی کیف پول: <b className="pp-num">{toman(walletBalance(db, user.id))}</b></p>
+        <p>موبایل: <span className="pp-num" dir="ltr">{fa(user.mobile)}</span></p>
+        <p>ایمیل: <span dir="ltr">{user.email}</span></p>
+        <p>شهر: {user.city}</p>
+        <p>آخرین ورود: {jdt(user.last)}</p>
+      </Card>
+      <Card className="pp-card pp-pad pp-gap">
+        <b>فروشگاه‌ها</b>
+        <div className="pp-stack" style={{ marginTop: 12 }}>
+          {stores.length === 0 ? <p className="pp-note">فروشگاهی ثبت نشده.</p> : stores.map((store) => (
+            <Button key={store.id} weight="tertiary" type="button" className="pp-rowline" onClick={() => onOpen({ page: 'store', id: store.id })}>
+              <span>{store.icon}</span><span style={{ flex: 1 }}>{store.name}</span>
+              <Badge status={store.status} label={storeStatusLabel[store.status]} />
+            </Button>
+          ))}
+        </div>
+      </Card>
+      <Card className="pp-card pp-gap">
+        <div className="pp-pad"><b>گردش کیف پول</b></div>
+        <div className="pp-table-wrap">
+          <table>
+            <thead><tr><th className="pp-th">تاریخ</th><th className="pp-th">شرح</th><th className="pp-th">مبلغ</th><th className="pp-th">نوع</th></tr></thead>
+            <tbody>
+              {txs.length === 0 ? <tr><td className="pp-td" colSpan={4}>تراکنشی نیست</td></tr> : txs.map((tx) => (
+                <tr key={tx.id}>
+                  <td className="pp-td pp-num">{jdt(tx.date)}</td>
+                  <td className="pp-td">{tx.desc}</td>
+                  <td className={`pp-td pp-num ${txSign(tx.type) > 0 ? 'is-pos' : 'is-neg'}`}>{toman(tx.amount)}</td>
+                  <td className="pp-td"><Badge status={tx.type} label={txLabel[tx.type]} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  )
+}
+
+function Accounting({ db, onOpen }: PanelBodyProps) {
+  const total = db.wallets.reduce((sum, wallet) => sum + wallet.balance, 0)
+  const month = db.transactions.filter((tx) => Date.now() - tx.date < 30 * day)
+  const incoming = month.filter((tx) => txSign(tx.type) > 0).reduce((sum, tx) => sum + tx.amount, 0)
+  const outgoing = month.filter((tx) => txSign(tx.type) < 0).reduce((sum, tx) => sum + tx.amount, 0)
+  const openInvoices = db.invoices.filter((invoice) => invoice.status === 'overdue' || invoice.status === 'unpaid')
+  return (
+    <div>
+      <Head title="حسابداری کاربران" sub="موجودی‌ها، گردش مالی و فاکتورهای پلتفرم" />
+      <div className="pp-grid pp-kpis">
+        <MetricCard className="pp-card pp-pad" classNames={{ label: 'pp-note', value: 'pp-num' }} label="مجموع موجودی کیف پول‌ها" value={toman(total)} />
+        <MetricCard className="pp-card pp-pad" classNames={{ label: 'pp-note', value: 'pp-num' }} label="ورودی ۳۰ روز" value={toman(incoming)} />
+        <MetricCard className="pp-card pp-pad" classNames={{ label: 'pp-note', value: 'pp-num' }} label="خروجی ۳۰ روز" value={toman(outgoing)} />
+        <MetricCard className="pp-card pp-pad" classNames={{ label: 'pp-note', value: 'pp-num' }} label="فاکتور باز" value={`${fa(openInvoices.length)} مورد`} />
+      </div>
+      <Card className="pp-card pp-gap">
+        <div className="pp-pad"><b>کیف پول کاربران</b></div>
+        <div className="pp-table-wrap">
+          <DataTable
+            label="کیف پول کاربران"
+            rows={db.users.map((user) => ({ id: String(user.id), user }))}
+            onRowClick={(row) => onOpen({ page: 'user', id: row.user.id })}
+            columns={[
+              { id: 'name', header: 'کاربر', cell: (row) => row.user.name },
+              { id: 'role', header: 'نقش', cell: (row) => roleLabel[row.user.role] },
+              { id: 'balance', header: 'موجودی', cell: (row) => <span className="pp-num">{toman(walletBalance(db, row.user.id))}</span> },
+            ]}
+          />
+        </div>
+      </Card>
+      <Card className="pp-card pp-pad pp-gap">
+        <b>فاکتورهای باز</b>
+        {openInvoices.length === 0 ? <p className="pp-note">فاکتور بازی نیست.</p> : openInvoices.slice(0, 8).map((invoice) => (
+          <Button key={invoice.id} weight="tertiary" type="button" className="pp-rowline" onClick={() => onOpen({ page: 'user', id: invoice.userId })}>
+            <b>{invoice.number}</b>
+            <span className="pp-note">{userName(db, invoice.userId)} · {toman(invoice.amount)}</span>
+            <Badge status={invoice.status} label={invoiceStatusLabel[invoice.status]} />
+          </Button>
+        ))}
+      </Card>
+    </div>
+  )
+}
+
+function Modules(props: PanelBodyProps) {
+  const [client] = useState(catalogClient)
+  return (
+    <QueryClientProvider client={client}>
+      <ModulesCatalog {...props} />
+    </QueryClientProvider>
+  )
+}
+
+function ModulesCatalog({ db, onChange, onToast }: PanelBodyProps) {
+  const [afterId, setAfterId] = useState<string | null>(null)
+  const [status, setStatus] = useState<'' | 'active' | 'inactive'>('')
+  const [creating, setCreating] = useState(false)
+  const signedIn = currentStoredPanelSession() !== null
+  const query = useQuery({
+    queryKey: ['moduleCatalogGet', status, afterId],
+    enabled: signedIn,
+    queryFn: async () => {
+      const result = await moduleCatalogGet({
+        ...(status === '' ? {} : { status }),
+        ...(afterId ? { after_id: afterId } : {}),
+      })
+      if (!result.ok) throw new Error('catalog-request-failed')
+      return result.body
+    },
+  })
+  const page: ModuleCatalogGetResponse['data'] | null = query.data?.data ?? null
+  return (
+    <div>
+      <Head title="مدیریت ماژول‌ها" sub={page ? `${fa(page.total_count)} ماژول` : 'ماژول‌ها'}>
+        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setCreating(true)}>+ افزودن ماژول</Button>
+      </Head>
+      {creating ? (
+        <ModuleRecordDialog
+          key="new-module"
+          db={db}
+          editingId={null}
+          onClose={() => setCreating(false)}
+          onSaved={onToast}
+          onChange={onChange}
+        />
+      ) : null}
+      <Card className="pp-card">
+        <Select
+          className="pp-input pp-mid"
+          aria-label="وضعیت ماژول"
+          value={status}
+          onChange={(value) => {
+            setStatus(value === 'active' || value === 'inactive' ? value : '')
+            setAfterId(null)
+          }}
+          options={choices('همهٔ وضعیت‌ها', [['active', 'فعال'], ['inactive', 'غیرفعال']])}
+        />
+        {query.isLoading ? <p className="pp-note">در حال دریافت</p> : null}
+        {query.isError ? (
+          <div className="pp-actions">
+            <p className="pp-note">دریافت ماژول‌ها انجام نشد.</p>
+            <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => { void query.refetch() }}>تلاش دوباره</Button>
+          </div>
+        ) : null}
+        {page && page.modules.length === 0 ? <EmptyState className="pp-empty-inline" title="ماژولی نیست" /> : null}
+        {page && page.modules.length > 0 ? (
+          <div className="pp-table-wrap">
+            <DataTable
+              label="ماژول‌ها"
+              rows={page.modules.map((item) => ({ id: item.module_id, item }))}
+              columns={[
+                { id: 'name', header: 'ماژول', cell: (row) => <b>{row.item.module_name}</b> },
+                { id: 'code', header: 'کد', cell: (row) => <span dir="ltr">{row.item.module_code}</span> },
+                { id: 'category', header: 'دسته', cell: (row) => row.item.category === 'common' ? 'مشترک' : 'اختصاصی' },
+                { id: 'parent', header: 'والد', cell: (row) => row.item.parent_module_name ?? '' },
+                { id: 'description', header: 'توضیح', cell: (row) => row.item.description ?? '' },
+                { id: 'status', header: 'وضعیت', cell: (row) => <Badge status={row.item.status} label={moduleStatusLabel[row.item.status]} /> },
+              ]}
+            />
+          </div>
+        ) : null}
+        {page && (afterId || (page.has_more && page.next_after_id)) ? (
+          <div className="pp-actions">
+            {afterId ? <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setAfterId(null)}>از ابتدا</Button> : null}
+            {page.has_more && page.next_after_id ? <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setAfterId(page.next_after_id)}>ادامه</Button> : null}
+          </div>
+        ) : null}
+      </Card>
+    </div>
+  )
+}
+
+function Assignments({ db, onOpen, onChange, onToast }: PanelBodyProps) {
+  const [tab, setTab] = useState<'user' | 'module'>('user')
+  const [userId, setUserId] = useState(102)
+  const [moduleId, setModuleId] = useState(2)
+  const [creating, setCreating] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [cancelId, setCancelId] = useState<number | null>(null)
+  const people = db.users.filter((user) => user.role !== 'partner')
+  const selectedUser = people.find((user) => user.id === userId) ?? people[0]
+  const selectedModule = db.modules.find((item) => item.id === moduleId) ?? db.modules[0]
+  const rows = tab === 'user'
+    ? db.assignments.filter((item) => item.userId === selectedUser?.id)
+    : db.assignments.filter((item) => item.moduleId === selectedModule?.id)
+  return (
+    <div>
+      <Head title="تخصیص ماژول به کاربر" sub={`${fa(db.assignments.filter((item) => item.status === 'active').length)} تخصیص فعال`}>
+        <Tabs
+          label="نمای تخصیص"
+          value={tab}
+          onValueChange={setTab}
+          classNames={{ tablist: 'pp-tabs' }}
+          tabs={[{ id: 'user', label: 'بر اساس کاربر' }, { id: 'module', label: 'بر اساس ماژول' }]}
+        />
+      </Head>
+      <div className="pp-grid pp-split-3">
+        <Card className="pp-card pp-pad pp-stack">
+          {tab === 'user' ? people.map((user) => (
+            <Button key={user.id} weight="tertiary" type="button" className="pp-rowline" onClick={() => setUserId(user.id)}>
+              <b>{user.name}</b><span className="pp-faint">{user.company}</span>
+            </Button>
+          )) : db.modules.map((item) => (
+            <Button key={item.id} weight="tertiary" type="button" className="pp-rowline" onClick={() => setModuleId(item.id)}>
+              <span>{item.icon}</span><b>{item.name}</b>
+            </Button>
+          ))}
+        </Card>
+        <Card className="pp-card">
+          <div className="pp-pad">
+            <b>{tab === 'user' ? selectedUser?.name : selectedModule?.name}</b>
+            {selectedUser && tab === 'user' ? <Button weight="tertiary" type="button" className="pp-note" onClick={() => onOpen({ page: 'user', id: selectedUser.id })}>پرونده کاربر</Button> : null}
+            <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setCreating(true)}>{tab === 'user' ? '+ تخصیص ماژول' : '+ تخصیص به کاربر'}</Button>
+          </div>
+          {creating ? (
+            <AssignmentRecordDialog
+              key={tab === 'user' ? `user-${selectedUser?.id ?? 0}` : `module-${selectedModule?.id ?? 0}`}
+              db={db}
+              editingId={null}
+              presetUserId={tab === 'user' ? selectedUser?.id : undefined}
+              presetModuleId={tab === 'module' ? selectedModule?.id : undefined}
+              onClose={() => setCreating(false)}
+              onSaved={onToast}
+              onChange={(next) => {
+                onChange(next)
+                const created = next.assignments.find((item) => !db.assignments.some((old) => old.id === item.id))
+                if (!created) return
+                setTab('user')
+                setUserId(created.userId)
+                setModuleId(created.moduleId)
+              }}
+            />
+          ) : null}
+          {editingId !== null ? (
+            <AssignmentRecordDialog
+              key={editingId}
+              db={db}
+              editingId={editingId}
+              onClose={() => setEditingId(null)}
+              onSaved={onToast}
+              onChange={(next) => {
+                onChange(next)
+                const edited = next.assignments.find((item) => item.id === editingId)
+                if (!edited) return
+                setUserId(edited.userId)
+                setModuleId(edited.moduleId)
+              }}
+            />
+          ) : null}
+          <div className="pp-table-wrap">
+            <table>
+              <thead><tr><th className="pp-th">{tab === 'user' ? 'ماژول' : 'کاربر'}</th><th className="pp-th">فروشگاه</th><th className="pp-th">انقضا</th><th className="pp-th">وضعیت</th><th className="pp-th"></th></tr></thead>
+              <tbody>
+                {rows.length === 0 ? <tr><td className="pp-td" colSpan={5}><EmptyState className="pp-empty-inline" title="موردی نیست" /></td></tr> : rows.map((item) => (
+                  <tr key={item.id}>
+                    <td className="pp-td">{tab === 'user' ? moduleName(db, item.moduleId) : userName(db, item.userId)}</td>
+                    <td className="pp-td">{storeName(db, item.storeId)}</td>
+                    <td className="pp-td pp-num">{jd(item.expiry)}</td>
+                    <td className="pp-td"><Badge status={item.status} label={assignmentStatusLabel[item.status]} /></td>
+                    <td className="pp-td">{item.status === 'active' ? (
+                      <div className="pp-actions">
+                        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setEditingId(item.id)}>ویرایش</Button>
+                        <Button weight="secondary" intent="destructive" type="button" className="pp-btn pp-btn-d" onClick={() => setCancelId(item.id)}>لغو تخصیص</Button>
+                      </div>
+                    ) : null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+      {cancelId !== null ? (
+        <SampleConfirm
+          title="تخصیص لغو شود؟"
+          confirmLabel="لغو در نمونه"
+          onDismiss={() => setCancelId(null)}
+          onConfirm={() => {
+            onChange({
+              ...db,
+              assignments: db.assignments.map((item) => item.id === cancelId ? { ...item, status: 'cancelled' } : item),
+            })
+            onToast(sampleSaved)
+            setCancelId(null)
+          }}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function Attributes({ db, onChange, onToast }: PanelBodyProps) {
+  const [selected, setSelected] = useState(db.attributes[0]?.id ?? 0)
+  const [valueName, setValueName] = useState('')
+  const [color, setColor] = useState(attributeColorDefault)
+  const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const nameRef = useRef<HTMLInputElement>(null)
+  const attribute = db.attributes.find((item) => item.id === selected) ?? db.attributes[0]
+  function choose(id: number) {
+    setSelected(id)
+    setValueName('')
+    setColor(attributeColorDefault)
+  }
+  return (
+    <div>
+      <Head title="مدیریت اتریبیوت‌ها" sub="تعریف ویژگی‌های قابل اعمال روی فروشگاه، کاربر، ماژول یا کالا">
+        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setCreating(true)}>+ اتریبیوت جدید</Button>
+      </Head>
+      {creating ? (
+        <AttributeRecordDialog
+          key="new-attribute"
+          db={db}
+          editingId={null}
+          onClose={() => setCreating(false)}
+          onSaved={onToast}
+          onChange={(next) => {
+            onChange(next)
+            const created = next.attributes.find((item) => !db.attributes.some((old) => old.id === item.id))
+            if (created) setSelected(created.id)
+          }}
+        />
+      ) : null}
+      <div className="pp-grid pp-split-3">
+        <Card className="pp-card pp-pad pp-stack">
+          {db.attributes.map((item) => (
+            <Button key={item.id} weight="tertiary" type="button" className="pp-rowline" onClick={() => choose(item.id)}>
+              <span className="pp-attr-name">
+                <b>{item.name}</b>
+                <span className="pp-faint">{attributeTypeLabel[item.type]} · {entityLabel[item.entity]}</span>
+              </span>
+              {item.type === 'color' ? <AttributeColorDots values={item.values} /> : null}
+            </Button>
+          ))}
+        </Card>
+        {attribute ? (
+          <Card className="pp-card pp-pad">
+            <div className="pp-actions">
+              <b>{attribute.name}</b>
+              <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setEditing(true)}>ویرایش</Button>
+              <Button weight="secondary" intent="destructive" type="button" className="pp-btn pp-btn-d" onClick={() => setRemoving(true)}>حذف</Button>
+            </div>
+            {editing ? (
+              <AttributeRecordDialog
+                key={attribute.id}
+                db={db}
+                editingId={attribute.id}
+                onClose={() => setEditing(false)}
+                onChange={onChange}
+                onSaved={onToast}
+              />
+            ) : null}
+            {removing ? (
+              <SampleConfirm
+                title="اتریبیوت حذف شود؟"
+                confirmLabel="حذف از نمونه"
+                onDismiss={() => setRemoving(false)}
+                onConfirm={() => {
+                  const next = db.attributes.filter((item) => item.id !== attribute.id)
+                  onChange({ ...db, attributes: next })
+                  setSelected(next[0]?.id ?? 0)
+                  setEditing(false)
+                  setRemoving(false)
+                  onToast(sampleSaved)
+                }}
+              />
+            ) : null}
+            <p className="pp-note">نوع: {attributeTypeLabel[attribute.type]} · موجودیت: {entityLabel[attribute.entity]} · نامک: <span dir="ltr">{attribute.slug}</span> · {attribute.required ? 'الزامی' : 'اختیاری'}</p>
+            {attribute.type === 'select' || attribute.type === 'color' ? (
+              <form className="pp-color-row" onSubmit={(event) => {
+                event.preventDefault()
+                const name = attributeValueName(valueName)
+                if (name === null || !attribute) return
+                const stored = storedAttributeColor(attribute.type, color)
+                onChange({
+                  ...db,
+                  attributes: db.attributes.map((item) => item.id === attribute.id ? {
+                    ...item,
+                    values: [...item.values, {
+                      id: nextAttributeValueId(item.values.map((value) => value.id)),
+                      name,
+                      ...(stored === undefined ? {} : { color: stored }),
+                    }],
+                  } : item),
+                })
+                setValueName('')
+                setColor(attributeColorDefault)
+                nameRef.current?.focus()
+                onToast('مقدار افزوده شد')
+              }}>
+                <FormField
+                  label="مقدار جدید"
+                  className="pp-color-name-field"
+                  classNames={{ label: 'pp-label' }}
+                  control={(
+                    <TextInput
+                      ref={nameRef}
+                      id="pp-attribute-value"
+                      className="pp-input"
+                      placeholder={attribute.type === 'color' ? 'مثلاً: آبی نفتی' : 'مقدار'}
+                      value={valueName}
+                      onChange={setValueName}
+                    />
+                  )}
+                />
+                {attribute.type === 'color' ? (
+                  <AttributeColorField id="pp-attribute-color" value={color} onChange={setColor} />
+                ) : null}
+                <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={(event) => event.currentTarget.form?.requestSubmit()}>+ افزودن</Button>
+              </form>
+            ) : <p className="pp-note">{attribute.type === 'text' ? 'این اتریبیوت متن آزاد می‌پذیرد و فهرست مقدار ندارد.' : 'این اتریبیوت عددی است و فهرست مقدار ندارد.'}</p>}
+            <div className="pp-stack pp-gap">
+              {attribute.values.map((value) => attribute.type === 'color' ? (
+                <div key={value.id} className="pp-color-value">
+                  {value.color ? <AttributeColorSwatch color={value.color} /> : null}
+                  <span className="pp-color-name">{value.name}</span>
+                  {value.color ? <AttributeColorCode color={value.color} /> : null}
+                </div>
+              ) : (
+                <div key={value.id} className="pp-rowline"><span>{value.name}</span></div>
+              ))}
+            </div>
+          </Card>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+function Notifications({ db, onOpen, onChange }: PanelBodyProps) {
+  const icons = { store: '🏬', pay: '💳', module: '🧩', user: '👤' }
+  return (
+    <div>
+      <Head title="اعلان‌ها" sub={`${fa(db.notifications.filter((item) => !item.read).length)} اعلان خوانده‌نشده`}>
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => onChange({ ...db, notifications: db.notifications.map((item) => ({ ...item, read: true })) })}>همه خوانده شد</Button>
+      </Head>
+      <Card className="pp-card">
+        {db.notifications.map((item) => (
+          <Button key={item.id} weight="tertiary" type="button" className={item.read ? 'pp-rowline pp-read' : 'pp-rowline pp-unread'} onClick={() => onOpen(item.target)}>
+            <span>{icons[item.kind]}</span>
+            <span style={{ flex: 1, textAlign: 'right' }}>{item.text}<span className="pp-faint" style={{ display: 'block' }}>{jdt(item.at)}</span></span>
+          </Button>
+        ))}
+      </Card>
+    </div>
+  )
+}
+
+function Settings({ db, onChange, onToast }: PanelBodyProps) {
+  const [form, setForm] = useState(db.settings)
+  const [confirmReset, setConfirmReset] = useState(false)
+  return (
+    <form onSubmit={(event) => { event.preventDefault(); onChange({ ...db, settings: form }); onToast(sampleSaved) }}>
+      <Head title="تنظیمات پلتفرم" sub="پیکربندی کلی جوروب">
+        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={(event) => event.currentTarget.form?.requestSubmit()}>ذخیرهٔ تنظیمات</Button>
+      </Head>
+      <Card className="pp-card pp-pad pp-form">
+        <b>مشخصات حقوقی</b>
+        <FormField label="نام پلتفرم" classNames={{ label: 'pp-label' }} control={<TextInput className="pp-input" value={form.name} onChange={(value) => setForm({ ...form, name: value })} />} />
+        <FormField label="نام حقوقی" classNames={{ label: 'pp-label' }} control={<TextInput className="pp-input" value={form.legal} onChange={(value) => setForm({ ...form, legal: value })} />} />
+        <FormField label="تلفن پشتیبانی" classNames={{ label: 'pp-label' }} control={<TextInput className="pp-input" dir="ltr" value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} />} />
+        <FormField label="ایمیل" classNames={{ label: 'pp-label' }} control={<TextInput className="pp-input" dir="ltr" value={form.email} onChange={(value) => setForm({ ...form, email: value })} />} />
+        <FormField label="آدرس" classNames={{ label: 'pp-label' }} control={<TextInput className="pp-input" value={form.address} onChange={(value) => setForm({ ...form, address: value })} />} />
+        <FormField label="خط پیامک" classNames={{ label: 'pp-label' }} control={<TextInput className="pp-input" dir="ltr" value={form.smsLine} onChange={(value) => setForm({ ...form, smsLine: value })} />} />
+      </Card>
+      <Card className="pp-card pp-pad pp-gap">
+        <b>نگهداری داده</b>
+        <p className="pp-note">بازنشانی، داده‌های نمونهٔ همین نمایش را به حالت اول برمی‌گرداند و در مرورگر ذخیره نمی‌شود.</p>
+        {confirmReset ? (
+          <div className="pp-actions" style={{ marginTop: 12 }}>
+            <Button weight="secondary" intent="destructive" type="button" className="pp-btn pp-btn-d" onClick={() => { const fresh = createDemoDb(); onChange(fresh); setForm(fresh.settings); setConfirmReset(false); onToast('داده‌ها بازنشانی شد') }}>بازنشانی داده‌های نمونه</Button>
+            <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setConfirmReset(false)}>انصراف</Button>
+          </div>
+        ) : <div style={{ marginTop: 12 }}><Button weight="secondary" intent="destructive" type="button" className="pp-btn pp-btn-d" onClick={() => setConfirmReset(true)}>بازنشانی</Button></div>}
+      </Card>
+    </form>
+  )
+}
