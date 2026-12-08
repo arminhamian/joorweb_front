@@ -4,7 +4,7 @@
 
 منبع، همان GET مورخ ۷ دسامبر ۲۰۲۶ ساعت ۱۹:۰۵:۱۹ آسیا/تهران روی `https://api.joorweb.ir/openapi.json` است. `openapi` برابر `3.1.1` و `info.version` برابر `1.29.0-phase1-order-state-cod-module-catalog-a1` بود.
 
-این دو operation تخصیص و ویرایش حق واگذاری برای عضویت مدیریتی‌اند. ویرایش رکورد فروشگاه، تعلیق فروشگاه، و فعال‌سازی فروشگاه در مستندات پیدا نشد. لغو در [module-revoke.md](module-revoke.md) است.
+این دو operation تخصیص و ویرایش حق واگذاری برای عضویت مدیریتی‌اند. افزودن یا ویرایش تعریف کاتالوگ نیستند. آن دو در فهرست OpenAPI با `moduleAdd` و `moduleEdit` جدا هستند. قرارداد `moduleAdd` در [module-add.md](module-add.md) است. قرارداد تفصیلی `moduleEdit` در این استخراج نوشته نشده است. ویرایش رکورد فروشگاه، تعلیق فروشگاه، و فعال‌سازی فروشگاه در مستندات پیدا نشد. لغو در [module-revoke.md](module-revoke.md) است. صفحهٔ کاتالوگ در [../applications/pages/modules.md](../applications/pages/modules.md) است.
 
 ## moduleGrant
 

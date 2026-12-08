@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { BrowserRouter, useLocation, useNavigate } from 'react-router-dom'
 import { Preloader } from './components/Preloader/Preloader'
 import { Glow } from './components/Glow/Glow'
 import { Header } from './components/Header/Header'
@@ -15,49 +16,41 @@ import { Pricing } from './components/Pricing/Pricing'
 import { Faq } from './components/Faq/Faq'
 import { Cta } from './components/Cta/Cta'
 import { Footer } from './components/Footer/Footer'
-import { PanelLogin } from './components/PanelLogin/PanelLogin'
 import { startMotion } from './landing/motion'
+import { SamplePanelScreen, samplePanelRequested } from './platform-panel/samplePanel'
 import { isReduced } from './landing/reduced'
-import { LoginUnavailable } from './login/LoginUnavailable'
-import { goToLogin, readAppRoute } from './login/route'
+import { PanelRoutes } from './platform-panel/panelAppRoutes.tsx'
 
 export default function App() {
-  const [route, setRoute] = useState(readAppRoute)
-  const [ready, setReady] = useState(() => isReduced() || readAppRoute().view === 'login')
+  return (
+    <BrowserRouter>
+      <AppSwitch />
+    </BrowserRouter>
+  )
+}
 
-  useEffect(() => {
-    const sync = () => setRoute(readAppRoute())
-    window.addEventListener('popstate', sync)
-    window.addEventListener('hashchange', sync)
-    return () => {
-      window.removeEventListener('popstate', sync)
-      window.removeEventListener('hashchange', sync)
-    }
-  }, [])
+function AppSwitch() {
+  const location = useLocation()
+  const sample = samplePanelRequested(
+    `http://localhost${location.pathname}${location.search}`,
+    Boolean(import.meta.env?.DEV),
+  )
+  if (sample) return <SamplePanelScreen />
+  return <PanelRoutes landing={<Landing />} />
+}
 
+function Landing() {
+  const navigate = useNavigate()
+  const [ready, setReady] = useState(() => isReduced())
   useEffect(() => {
-    if (!ready || route.view !== 'landing') return
+    if (!ready) return
     return startMotion()
-  }, [ready, route.view])
-
-  function openLogin() {
-    goToLogin()
-    setRoute(readAppRoute())
-  }
-
-  if (route.view === 'login') {
-    return <PanelLogin />
-  }
-
-  if (route.view === 'unavailable') {
-    return <LoginUnavailable message={route.message ?? 'این نشانی ورود نیست.'} />
-  }
-
+  }, [ready])
   return (
     <>
       {ready ? null : <Preloader onDone={() => setReady(true)} />}
       <Glow />
-      <Header onLogin={openLogin} />
+      <Header onLogin={() => navigate('/login')} />
       <Thread />
       <Hero active={ready} />
       <Reveal />

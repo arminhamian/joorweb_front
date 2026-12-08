@@ -31,6 +31,7 @@ export type PanelTarget =
   | { page: 'stores' }
   | { page: 'store'; id: number }
   | { page: 'store'; storeId: string; storeTypeCode: string }
+  | { page: 'store'; storeId: string }
   | { page: 'users' }
   | { page: 'user'; id: number }
   | { page: 'accounting' }

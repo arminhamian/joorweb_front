@@ -360,18 +360,19 @@ test('user create and edit validate and stay in sample memory', async () => {
   }
 })
 
-test('module create and edit stay in sample memory', async () => {
+test('module add opens the contract form and does not write the sample', async () => {
   const page = await mount('modules', { page: 'modules' })
   try {
+    const before = page.db().modules.length
     await click(button(browser.document, '+ افزودن ماژول'))
-    await click(button(browser.document.querySelector('[role="dialog"]') ?? browser.document, 'ثبت در نمونه'))
-    assert.match(browser.document.body.textContent ?? '', /نام ماژول الزامی است/)
-    await setControl(labeled('نام ماژول'), 'ماژول آزمایشی')
-    await click(button(browser.document.querySelector('[role="dialog"]') ?? browser.document, 'ثبت در نمونه'))
-    const created = page.db().modules.find((item) => item.name === 'ماژول آزمایشی')
-    assert.equal(created?.slug, 'module')
-    assert.equal(created?.price, 0)
-    assert.equal(page.toasts.at(-1), saved)
+    const dialog = browser.document.querySelector('[role="dialog"]')
+    assert.equal(dialog?.querySelector('h2')?.textContent, 'افزودن ماژول')
+    assert.equal(dialog?.textContent?.includes('moduleAdd وصل نشد'), false)
+    assert.equal(button(dialog ?? browser.document, 'ثبت در نمونه'), undefined)
+    assert.equal(button(browser.document, 'ویرایش'), undefined)
+    assert.equal(page.db().modules.length, before)
+    assert.equal(page.toasts.length, 0)
+    assert.equal(fetchCalls, 0)
   } finally {
     await page.close()
   }

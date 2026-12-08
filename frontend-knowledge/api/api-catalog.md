@@ -42,9 +42,9 @@
 | tag | operationId | method | path | auth | summary | وضعیت مستند |
 |---|---|---|---|---|---|---|
 | Authentication | `authLogin` | POST | `/api/v1/auth/login` | security: [] | ورود کاربر — API-AUTH-001 | قرارداد در [auth-login.md](auth-login.md). نسخهٔ spec با این فهرست یکی بود |
-| Catalog | `moduleAdd` | POST | `/api/v1/modules/add` | bearerAuth | افزودن تعریف ماژول — Private · فقط سوپرادمین — API-CATALOG-001 | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
+| Catalog | `moduleAdd` | POST | `/api/v1/modules/add` | bearerAuth | افزودن تعریف ماژول — Private · فقط سوپرادمین — API-CATALOG-001 | قرارداد در [module-add.md](module-add.md). Needs Review |
 | Catalog | `moduleEdit` | POST | `/api/v1/modules/edit` | bearerAuth | ویرایش تعریف ماژول — Private · فقط سوپرادمین — API-CATALOG-004 | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
-| Catalog | `moduleCatalogGet` | POST | `/api/v1/modules/get` | bearerAuth | فهرست کاتالوگ ماژول‌ها — فقط سوپرادمین | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
+| Catalog | `moduleCatalogGet` | POST | `/api/v1/modules/get` | bearerAuth | فهرست کاتالوگ ماژول‌ها — فقط سوپرادمین | قرارداد در [module-catalog-get.md](module-catalog-get.md). Needs Review |
 | Access | `areaGrant` | POST | `/api/v1/areas/grant` | bearerAuth | اعطای حق ورود به Area — API-ACCESS-004 | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
 | Access | `moduleGrant` | POST | `/api/v1/modules/grant` | bearerAuth | تخصیص مستقیم ماژول — API-ACCESS-001 | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
 | Access | `moduleGrantEdit` | POST | `/api/v1/modules/grant-edit` | bearerAuth | ویرایش حق واگذاری ماژول — API-ACCESS-006 | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
@@ -117,7 +117,7 @@
 | — | `platformGoodsCategoriesGet` | POST | `/api/v1/platform/goods/categories/get` | bearerAuth | فهرست و جزئیات دستهٔ مرکزی پلتفرم | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
 | — | `platformGoodsCategoriesSave` | POST | `/api/v1/platform/goods/categories/save` | bearerAuth | افزودن و ویرایش دستهٔ مرکزی پلتفرم | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
 | — | `platformGoodsCategoriesState` | POST | `/api/v1/platform/goods/categories/state` | bearerAuth | فعال‌سازی یا غیرفعال‌سازی دستهٔ مرکزی | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
-| — | `platformModuleFormOptionsGet` | POST | `/api/v1/platform/modules/form-options/get` | bearerAuth | گزینه‌های فرم افزودن ماژول | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
+| — | `platformModuleFormOptionsGet` | POST | `/api/v1/platform/modules/form-options/get` | bearerAuth | گزینه‌های فرم افزودن ماژول | قرارداد در [module-form-options.md](module-form-options.md). Needs Review |
 | — | `platformStoreCatalogSelectionAdd` | POST | `/api/v1/platform/stores/catalog/selections/add` | bearerAuth | افزودن انتخاب‌های کاتالوگ فروشگاه مقصد | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
 | — | `platformStoreCatalogSelectionGet` | POST | `/api/v1/platform/stores/catalog/selections/get` | bearerAuth | خواندن انتخاب‌های کاتالوگ فروشگاه مقصد | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
 | — | `workflowGet` | POST | `/api/v1/workflows/get` | bearerAuth | دریافت قرارداد نسخه‌دار فرآیند | فقط فهرست؛ قرارداد تفصیلی نوشته نشده است |
