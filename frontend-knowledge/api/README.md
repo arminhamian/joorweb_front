@@ -71,7 +71,7 @@
 
 ## وضعیت فعلی
 
-لایهٔ مرکزی، فهرست، و قرارداد `authLogin` نوشته شده‌اند. قرارداد `platformStoresGet` و `moduleCatalogGet` از روی GET مورخ ۷ دسامبر ۲۰۲۶ در [platform-stores-get.md](platform-stores-get.md) و [module-catalog-get.md](module-catalog-get.md) است. GET ساعت ۱۹:۰۵ آسیا/تهران همان نسخه را دید و قرارداد `storeCreate`، `moduleGrant`، `moduleRevoke`، و انتخاب کاتالوگ فروشگاه از همان بدنه نوشته شد. همه Needs Review هستند. `StoresApi` و `StoreCatalogSelectionsApi` در کد هستند. کلاس عضویت و `ModulesApi` ساخته نشده‌اند.
+لایهٔ مرکزی، فهرست، و قرارداد `authLogin` نوشته شده‌اند. قرارداد `platformStoresGet` و `moduleCatalogGet` از روی GET مورخ ۷ دسامبر ۲۰۲۶ در [platform-stores-get.md](platform-stores-get.md) و [module-catalog-get.md](module-catalog-get.md) است. GET ساعت ۱۹:۰۵ آسیا/تهران همان نسخه را دید و قرارداد `storeCreate`، `moduleGrant`، `moduleRevoke`، و انتخاب کاتالوگ فروشگاه از همان بدنه نوشته شد. همه Needs Review هستند. `StoresApi`، `StoreCatalogSelectionsApi`، و `ModulesApi` در کد هستند. کلاس عضویت ساخته نشده است. `ModulesApi.add` و `ModulesApi.formOptions` وصل‌اند. متد ویرایش ندارد. قرارداد افزودن در [module-add.md](module-add.md) و گزینه‌های فرم در [module-form-options.md](module-form-options.md) است.
 
 زیرساخت عمومی در `src/api` بستهٔ ریشهٔ Vite پیاده شده است: پیکربندی مرکزی با یک `baseUrl`، متغیر `VITE_API_BASE_URL` و مقدار اولیهٔ `https://api.joorweb.ir`، ساخت URL داخل همان پیشوند، اجرای HTTP، بدنهٔ JSON و `FormData`، پردازش پاسخ با `successStatuses` صریح، خطای نرمال‌شده، و اعتبارسنجی اختیاری پیش از ارسال. این توضیح وضعیت کد است و تصمیم APPROVED تازه‌ای نیست. بستهٔ جداگانهٔ `api-client` ساخته نشده است.
 

@@ -74,9 +74,9 @@
 
 ## کلاس منبع
 
-**Needs Review.** این تصمیم در همین سند ثبت شده و برچسب Approved ندارد. `StoresApi` و `StoreCatalogSelectionsApi` در کد هستند. `ModulesApi` و متدهای عضویت در کد نیستند.
+**Needs Review.** این تصمیم در همین سند ثبت شده و برچسب Approved ندارد. `StoresApi`، `StoreCatalogSelectionsApi`، و `ModulesApi` در کد هستند. متدهای عضویت در کد نیستند. `ModulesApi.get` همان `moduleCatalogGet` است. `ModulesApi.add` همان `moduleAdd` است و `ModulesApi.formOptions` همان `platformModuleFormOptionsGet` است. متد ویرایش ندارد.
 
-- هر منبع یک کلاس است و هر endpoint یک متد. `StoresApi.get` متد `POST /api/v1/platform/stores/get` است. `ModulesApi.get` متد `POST /api/v1/modules/get` است. قراردادها در [platform-stores-get.md](platform-stores-get.md) و [module-catalog-get.md](module-catalog-get.md) هستند و اینجا تکرار نمی‌شوند.
+- هر منبع یک کلاس است و هر endpoint یک متد. `StoresApi.get` متد `POST /api/v1/platform/stores/get` است. `ModulesApi.get` متد `POST /api/v1/modules/get` است. `ModulesApi.add` متد `POST /api/v1/modules/add` است. قراردادها در [platform-stores-get.md](platform-stores-get.md)، [module-catalog-get.md](module-catalog-get.md)، و [module-add.md](module-add.md) هستند و اینجا تکرار نمی‌شوند.
 - صفحه فقط همان متد را صدا می‌زند.
 - صفحه `executeApi`، `defineApiMethod`، یا تابع سطح پایین را صدا نمی‌زند.
 - کلاس از کلاینت مرکزی استفاده می‌کند.

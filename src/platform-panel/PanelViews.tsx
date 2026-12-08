@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
-import { Badge as SharedBadge, Button, Card, ChartContainer, DataTable, EmptyState, FormField, MetricCard, PageHeader, Pagination, SearchField, Select, TableToolbar, Tabs, TextInput, type SelectOption } from '@joorweb/shared-ui'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Badge as SharedBadge, Button, Card, ChartContainer, DataTable, Dialog, EmptyState, FormField, MetricCard, PageHeader, Pagination, SearchField, Select, Skeleton, TableToolbar, Tabs, TextInput, type SelectOption } from '@joorweb/shared-ui'
 import { ColumnChart, LineChart } from './charts.tsx'
+import { ModuleAddDialog } from './moduleAddDialog.tsx'
 import { createDemoDb, type DemoDb } from './demoDb.ts'
 import { moduleName, storeName, userName, walletBalance } from './demoDb.ts'
 import {
@@ -13,7 +14,6 @@ import {
   jd,
   jdl,
   jdt,
-  moduleStatusLabel,
   money,
   roleLabel,
   storeStatusLabel,
@@ -24,15 +24,13 @@ import {
   userStatusLabel,
 } from './format.ts'
 import { AttributeColorCode, AttributeColorDots, AttributeColorField, AttributeColorSwatch } from './AttributeColorControl.tsx'
-import { AssignmentRecordDialog, AttributeRecordDialog, ModuleRecordDialog, SampleConfirm, UserRecordDialog, WalletMoveDialog, sampleSaved } from './recordForms.tsx'
+import { AssignmentRecordDialog, AttributeRecordDialog, SampleConfirm, UserRecordDialog, WalletMoveDialog, sampleSaved } from './recordForms.tsx'
 import { StoreCreateDialog } from './storeCreateDialog.tsx'
 import { attributeColorDefault, attributeValueName, nextAttributeValueId, storedAttributeColor } from './attributeColor.ts'
 import type { MenuPageId, PanelTarget } from './sourcePages.ts'
 import { usePanelViewerName } from './panelViewer.ts'
-import {
-  moduleCatalogGet,
-  type ModuleCatalogGetResponse,
-} from '../api/moduleCatalogGet.ts'
+import { ModulesApi } from '../api/modulesApi.ts'
+import type { ModuleCatalogGetResponse } from '../api/moduleCatalogGet.ts'
 import { StoresApi } from '../api/storesApi.ts'
 import type { PlatformStoreSummary, PlatformStoresGetResponse } from '../api/platformStoresGet.ts'
 import { currentStoredPanelSession } from '../panel-login/storedSession.ts'
@@ -45,6 +43,20 @@ function catalogClient(): QueryClient {
 
 const day = 864e5
 
+export type StoreListState = {
+  afterId: string | null
+  onAfterId: (afterId: string | null) => void
+  client: QueryClient
+}
+
+export type ModuleListState = {
+  afterId: string | null
+  onAfterId: (afterId: string | null) => void
+  status: '' | 'active' | 'inactive'
+  onStatus: (status: '' | 'active' | 'inactive') => void
+  client: QueryClient
+}
+
 export type PanelBodyProps = {
   db: DemoDb
   now: number
@@ -52,7 +64,10 @@ export type PanelBodyProps = {
   onOpen: (target: PanelTarget) => void
   onChange: (db: DemoDb) => void
   onToast: (message: string, ok?: boolean) => void
+  storeList?: StoreListState
+  moduleList?: ModuleListState
 }
+
 
 function Badge({ status, label }: { status: string; label: string }) {
   return <SharedBadge className={`pp-badge tone-${toneFor(status)}`}>{label}</SharedBadge>
@@ -267,7 +282,7 @@ function shownTime(value: string): string {
 function StoresArea(props: PanelBodyProps) {
   const [afterId, setAfterId] = useState<string | null>(null)
   const [client] = useState(catalogClient)
-  const detail = props.view.page === 'store' && 'storeId' in props.view ? props.view : null
+  const detail = props.view.page === 'store' && 'storeId' in props.view && 'storeTypeCode' in props.view ? props.view : null
   return (
     <QueryClientProvider client={client}>
       {detail ? (
@@ -586,94 +601,274 @@ function Accounting({ db, onOpen }: PanelBodyProps) {
   )
 }
 
+const storeSkeletonDelayMs = 150
+
+function useRequestSkeleton(pending: boolean): boolean {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    if (!pending) {
+      setVisible(false)
+      return
+    }
+    const timer = setTimeout(() => setVisible(true), storeSkeletonDelayMs)
+    return () => clearTimeout(timer)
+  }, [pending])
+  return visible
+}
+
+const moduleSkeletonRows = 10
+const moduleSkeletonHeaders = ['ردیف', 'ماژول', 'کد', 'دسته', 'والد', 'وضعیت', 'تخصیص فعال', 'عملیات'] as const
+
+function ModuleTableSkeleton() {
+  const rows = Array.from({ length: moduleSkeletonRows }, (_, index) => ({ id: `module-skeleton-${index}` }))
+  return (
+    <div className="pp-table-wrap" aria-busy="true">
+      <p className="pp-module-cue" role="status">در حال دریافت</p>
+      <DataTable
+        label="در حال دریافت ماژول‌ها"
+        rows={rows}
+        columns={moduleSkeletonHeaders.map((header) => ({
+          id: header,
+          header,
+          cell: () => <Skeleton className="pp-module-skel" />,
+        }))}
+      />
+    </div>
+  )
+}
+
+const moduleNeeded = {
+  edit: 'ویرایش ماژول API Required است. moduleEdit وصل نشد و درخواستی فرستاده نشد.',
+  deactivate: 'غیرفعال‌سازی ماژول API Required است. وضعیت عوض نشد و درخواستی فرستاده نشد.',
+  remove: 'حذف ماژول API Required است. درخواستی فرستاده نشد.',
+} as const
+
+const moduleDisplayPageSize = 10
+
+async function loadModuleCatalog(status: ModuleListState['status'], signal: AbortSignal) {
+  const pages: ModuleCatalogGetResponse['data'][] = []
+  const cursors = new Set<string>()
+  let after: string | null = null
+  for (;;) {
+    const result = await ModulesApi.get({
+      ...(status === '' ? {} : { status }),
+      ...(after ? { after_id: after } : {}),
+    }, { signal })
+    if (signal.aborted) throw new DOMException('The operation was aborted.', 'AbortError')
+    if (!result.ok) throw new Error('catalog-request-failed')
+    const data = result.body.data
+    pages.push(data)
+    const next = data.has_more ? data.next_after_id : null
+    if (!next || cursors.has(next)) return pages
+    cursors.add(next)
+    after = next
+  }
+}
+
+function chainModules(pages: ModuleCatalogGetResponse['data'][]) {
+  const seen = new Set<string>()
+  const items: ModuleCatalogGetResponse['data']['modules'] = []
+  for (const page of pages) {
+    for (const item of page.modules) {
+      if (seen.has(item.module_id)) continue
+      seen.add(item.module_id)
+      items.push(item)
+    }
+  }
+  return items
+}
+
+function shownModuleTotal(pages: ModuleCatalogGetResponse['data'][], loaded: number): number {
+  const raw = pages[0]?.total_count ?? ''
+  if (/^(0|[1-9][0-9]*)$/.test(raw)) {
+    const count = Number(raw)
+    if (Number.isSafeInteger(count) && count === loaded) return count
+  }
+  return loaded
+}
+
+function shownModuleCategory(category: string): string {
+  if (category === 'common') return 'مشترک'
+  if (category === 'specific') return 'اختصاصی'
+  return category
+}
+
+function shownModuleStatus(status: string): string {
+  if (status === 'active') return 'فعال'
+  if (status === 'inactive') return 'غیرفعال'
+  return status.trim() === '' ? '—' : status
+}
+
 function Modules(props: PanelBodyProps) {
-  const [client] = useState(catalogClient)
+  const [localAfterId, setLocalAfterId] = useState<string | null>(null)
+  const [localStatus, setLocalStatus] = useState<ModuleListState['status']>('')
+  const [localClient] = useState(catalogClient)
+  const list = props.moduleList
+  const afterId = list ? list.afterId : localAfterId
+  const onAfterId = list ? list.onAfterId : setLocalAfterId
+  const status = list ? list.status : localStatus
+  const onStatus = list ? list.onStatus : setLocalStatus
+  const client = list ? list.client : localClient
   return (
     <QueryClientProvider client={client}>
-      <ModulesCatalog {...props} />
+      <ModulesCatalog afterId={afterId} onAfterId={onAfterId} status={status} onStatus={onStatus} />
     </QueryClientProvider>
   )
 }
 
-function ModulesCatalog({ db, onChange, onToast }: PanelBodyProps) {
-  const [afterId, setAfterId] = useState<string | null>(null)
-  const [status, setStatus] = useState<'' | 'active' | 'inactive'>('')
-  const [creating, setCreating] = useState(false)
+function ModulesCatalog({
+  afterId,
+  onAfterId,
+  status,
+  onStatus,
+}: {
+  afterId: string | null
+  onAfterId: (afterId: string | null) => void
+  status: ModuleListState['status']
+  onStatus: (status: ModuleListState['status']) => void
+}) {
+  const [notice, setNotice] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [added, setAdded] = useState(false)
+  const [reading, setReading] = useState<string | null | undefined>(undefined)
+  const listClient = useQueryClient()
+  const [nameQuery, setNameQuery] = useState('')
+  const [displayPage, setDisplayPage] = useState(1)
   const signedIn = currentStoredPanelSession() !== null
+  useEffect(() => {
+    setDisplayPage(1)
+  }, [status])
   const query = useQuery({
-    queryKey: ['moduleCatalogGet', status, afterId],
+    queryKey: ['ModulesApi.get', status],
     enabled: signedIn,
-    queryFn: async () => {
-      const result = await moduleCatalogGet({
-        ...(status === '' ? {} : { status }),
-        ...(afterId ? { after_id: afterId } : {}),
-      })
-      if (!result.ok) throw new Error('catalog-request-failed')
-      return result.body
-    },
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
+    queryFn: ({ signal }) => loadModuleCatalog(status, signal),
   })
-  const page: ModuleCatalogGetResponse['data'] | null = query.data?.data ?? null
+  const showSkeleton = useRequestSkeleton(query.isLoading && !query.isError)
+  const pages = query.data ?? null
+  const loaded = pages ? chainModules(pages) : []
+  const displayTotal = pages ? shownModuleTotal(pages, loaded.length) : 0
+  const pageCount = displayTotal === 0 ? 0 : Math.ceil(displayTotal / moduleDisplayPageSize)
+  const safePage = pageCount === 0 ? 1 : Math.min(displayPage, pageCount)
+  const visible = loaded.slice((safePage - 1) * moduleDisplayPageSize, safePage * moduleDisplayPageSize)
+  void afterId
   return (
-    <div>
-      <Head title="مدیریت ماژول‌ها" sub={page ? `${fa(page.total_count)} ماژول` : 'ماژول‌ها'}>
-        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setCreating(true)}>+ افزودن ماژول</Button>
+    <div className="pp-modules">
+      <Head title="مدیریت ماژول‌ها" sub={pages ? `${fa(displayTotal)} ماژول` : 'ماژول‌ها'}>
+        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => { setAdded(false); setAdding(true) }}>+ افزودن ماژول</Button>
       </Head>
-      {creating ? (
-        <ModuleRecordDialog
-          key="new-module"
-          db={db}
-          editingId={null}
-          onClose={() => setCreating(false)}
-          onSaved={onToast}
-          onChange={onChange}
+      {added ? <p className="pp-note">ماژول ثبت شد.</p> : null}
+      {adding ? (
+        <ModuleAddDialog
+          onClose={() => setAdding(false)}
+          onCreated={() => {
+            setAdded(true)
+            setAdding(false)
+            void listClient.invalidateQueries({ queryKey: ['ModulesApi.get', status] })
+          }}
         />
       ) : null}
+      {notice ? (
+        <div className="pp-modal">
+          <button type="button" className="pp-modal-backdrop" aria-label="بستن" onClick={() => setNotice(null)} />
+          <Dialog
+            open
+            title="API Required"
+            onDismiss={() => setNotice(null)}
+            className="pp-dialog"
+            classNames={{ title: 'pp-dialog-title', body: 'pp-dialog-body' }}
+          >
+            <p>{notice}</p>
+          </Dialog>
+        </div>
+      ) : null}
+      {reading !== undefined ? (
+        <div className="pp-modal">
+          <button type="button" className="pp-modal-backdrop" aria-label="بستن" onClick={() => setReading(undefined)} />
+          <Dialog
+            open
+            title="توضیحات"
+            onDismiss={() => setReading(undefined)}
+            className="pp-dialog"
+            classNames={{ title: 'pp-dialog-title', body: 'pp-dialog-body' }}
+          >
+            {reading && reading.trim() !== '' ? <p>{reading}</p> : <EmptyState className="pp-empty-inline" title="توضیحی نیست" />}
+          </Dialog>
+        </div>
+      ) : null}
       <Card className="pp-card">
-        <Select
-          className="pp-input pp-mid"
-          aria-label="وضعیت ماژول"
-          value={status}
-          onChange={(value) => {
-            setStatus(value === 'active' || value === 'inactive' ? value : '')
-            setAfterId(null)
-          }}
-          options={choices('همهٔ وضعیت‌ها', [['active', 'فعال'], ['inactive', 'غیرفعال']])}
-        />
-        {query.isLoading ? <p className="pp-note">در حال دریافت</p> : null}
+        <div className="pp-module-filters" dir="rtl">
+          <SearchField
+            className="pp-module-search"
+            classNames={{ input: 'pp-module-search-input' }}
+            label="جست‌وجوی نام ماژول"
+            id="pp-modules-search"
+            placeholder="جست‌وجوی نام ماژول..."
+            value={nameQuery}
+            onChange={setNameQuery}
+          />
+          <div className="pp-module-filter">
+            <Select
+              className="pp-module-filter-input"
+              aria-label="وضعیت ماژول"
+              value={status}
+              onChange={(value) => {
+                onStatus(value === 'active' || value === 'inactive' ? value : '')
+                onAfterId(null)
+              }}
+              options={choices('همه وضعیت‌ها', [['active', 'فعال'], ['inactive', 'غیرفعال']])}
+            />
+          </div>
+        </div>
+        {showSkeleton ? <ModuleTableSkeleton /> : null}
         {query.isError ? (
           <div className="pp-actions">
             <p className="pp-note">دریافت ماژول‌ها انجام نشد.</p>
             <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => { void query.refetch() }}>تلاش دوباره</Button>
           </div>
         ) : null}
-        {page && page.modules.length === 0 ? <EmptyState className="pp-empty-inline" title="ماژولی نیست" /> : null}
-        {page && page.modules.length > 0 ? (
+        {pages && loaded.length === 0 ? <EmptyState className="pp-empty-inline" title="ماژولی نیست" /> : null}
+        {visible.length > 0 ? (
           <div className="pp-table-wrap">
             <DataTable
               label="ماژول‌ها"
-              rows={page.modules.map((item) => ({ id: item.module_id, item }))}
+              rows={visible.map((item, index) => ({ id: item.module_id, item, number: (safePage - 1) * moduleDisplayPageSize + index + 1 }))}
               columns={[
+                { id: 'row', header: 'ردیف', cell: (row) => fa(row.number) },
                 { id: 'name', header: 'ماژول', cell: (row) => <b>{row.item.module_name}</b> },
                 { id: 'code', header: 'کد', cell: (row) => <span dir="ltr">{row.item.module_code}</span> },
-                { id: 'category', header: 'دسته', cell: (row) => row.item.category === 'common' ? 'مشترک' : 'اختصاصی' },
+                { id: 'category', header: 'دسته', cell: (row) => shownModuleCategory(row.item.category) },
                 { id: 'parent', header: 'والد', cell: (row) => row.item.parent_module_name ?? '' },
-                { id: 'description', header: 'توضیح', cell: (row) => row.item.description ?? '' },
-                { id: 'status', header: 'وضعیت', cell: (row) => <Badge status={row.item.status} label={moduleStatusLabel[row.item.status]} /> },
+                { id: 'status', header: 'وضعیت', cell: (row) => <Badge status={row.item.status} label={shownModuleStatus(row.item.status)} /> },
+                { id: 'assignments', header: 'تخصیص فعال', cell: () => '-' },
+                {
+                  id: 'actions',
+                  header: 'عملیات',
+                  cell: (row) => (
+                    <div className="pp-module-actions">
+                      <Button weight="tertiary" type="button" className="pp-module-action" onClick={() => setNotice(moduleNeeded.edit)}>ویرایش</Button>
+                      <Button weight="tertiary" type="button" className="pp-module-action pp-module-deactivate" onClick={() => setNotice(moduleNeeded.deactivate)}>غیرفعال</Button>
+                      <Button weight="tertiary" type="button" className="pp-module-action pp-module-delete" onClick={() => setNotice(moduleNeeded.remove)}>حذف</Button>
+                      <Button weight="tertiary" type="button" className="pp-module-action" onClick={() => setReading(row.item.description)}>توضیحات</Button>
+                    </div>
+                  ),
+                },
               ]}
             />
           </div>
         ) : null}
-        {page && (afterId || (page.has_more && page.next_after_id)) ? (
-          <div className="pp-actions">
-            {afterId ? <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setAfterId(null)}>از ابتدا</Button> : null}
-            {page.has_more && page.next_after_id ? <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setAfterId(page.next_after_id)}>ادامه</Button> : null}
+        {pageCount > 0 ? (
+          <div className="pp-module-pager">
+            <Button weight="secondary" type="button" className="pp-module-page-step" disabled={safePage <= 1} onClick={() => setDisplayPage(safePage - 1)}>قبلی</Button>
+            <Pagination label="صفحه‌های نمایش" page={safePage} pageCount={pageCount} onPageChange={setDisplayPage} formatPage={fa} classNames={{ list: 'pp-pages' }} />
+            <Button weight="secondary" type="button" className="pp-module-page-step" disabled={safePage >= pageCount} onClick={() => setDisplayPage(safePage + 1)}>بعدی</Button>
           </div>
         ) : null}
       </Card>
     </div>
   )
 }
-
 function Assignments({ db, onOpen, onChange, onToast }: PanelBodyProps) {
   const [tab, setTab] = useState<'user' | 'module'>('user')
   const [userId, setUserId] = useState(102)
