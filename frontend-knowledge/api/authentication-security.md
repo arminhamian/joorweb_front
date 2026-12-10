@@ -1,5 +1,7 @@
 # احراز هویت و امنیت
 
+**وضعیت سند: Needs Review.** این برچسب تصویب نیست.
+
 این سند scheme اعلام‌شده را از معماری امنیت هدف جدا می‌کند. قرارداد Login در [auth-login.md](auth-login.md) است. چرخهٔ نشست در [token-and-session-lifecycle.md](token-and-session-lifecycle.md) است و ثبت تصمیم در [decisions/README.md](decisions/README.md). BFF و کوکی هنوز پیاده نشده‌اند.
 
 ## ۱. scheme اعلام‌شده
@@ -39,17 +41,17 @@
 
 **PENDING BACKEND CONFIRMATION.** سازوکار `CSRF` مشخص نیست. این سند نام هدر، نام کوکی دوم، یا الگوی توکن نمی‌سازد.
 
-## ۵. دور ماندن توکن از JavaScript مرورگر
+## ۵. توکن و JavaScript مرورگر
 
-**approved frontend decision.** در معماری هدف، توکن اصلی Bearer در دسترس JavaScript مرورگر نیست.
+**Needs Review.** نشست پنل توکن را در دسترس JavaScript مرورگر می‌گذارد، چون مقدار `localStorage` کلید `joorweb.panel.session.v1` است. رمز در آن کلید نیست. این واقعیت در [token-and-session-lifecycle.md](token-and-session-lifecycle.md) است. جملهٔ قدیمی که می‌گفت توکن اصلی در JavaScript مرورگر نیست، وصف این نشست پنل نیست.
 
-**verified backend fact.** scheme فعلی توکن را برای هدر `Authorization` وصف می‌کند. این وصف، تحویل توکن به اسکریپت صفحه را تصویب نمی‌کند.
+**verified backend fact.** scheme فعلی توکن را برای هدر `Authorization` وصف می‌کند. این وصف، به‌تنهایی محل ذخیره در مرورگر را تعیین نمی‌کند.
 
 ## ۶. محل نگه‌داری در مرورگر
 
-**approved frontend decision.** در معماری هدف، مرورگر توکن اصلی Bearer را در `localStorage` یا `sessionStorage` نگه نمی‌دارد.
+**Needs Review.** نشست پنل در `localStorage` کلید `joorweb.panel.session.v1` است و `token`، `token_type`، `expires_at`، `username`، `user`، و ناحیهٔ انتخاب‌شده را دارد. `sessionStorage` این نشست نیست. رمز ذخیره نمی‌شود. نشست معتبر بعد از تازه‌سازی برمی‌گردد. نشست منقضی یا نامعتبر پاک می‌شود. HTTP 401 این کلید را پاک می‌کند.
 
-نگه‌داری هدف در کوکی `HttpOnly` است، با بندهای ۳ و ۴ همین سند. بخش ۱۰.۲ [frontend-rules.md](../frontend-rules.md) ذخیرهٔ ناامن اطلاعات حساس را رد می‌کند. این پوشه سازوکار تازه‌ای در کنار scheme اعلام‌شده اختراع نمی‌کند.
+کوکی `HttpOnly` و BFF هنوز هدف تأییدنشدهٔ بک‌اند هستند و این کلید را لغو نمی‌کنند. این سند آن هدف را Approved اعلام نمی‌کند.
 
 ## موردهای باز
 

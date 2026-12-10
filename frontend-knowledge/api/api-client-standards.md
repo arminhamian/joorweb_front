@@ -1,5 +1,7 @@
 # استاندارد کلاینت API
 
+**وضعیت سند: Needs Review.** این برچسب تصویب نیست.
+
 قاعدهٔ ساخت و اجرای درخواست در لایهٔ مرکزی است. لایه‌ها در [architecture.md](architecture.md) جدا شده‌اند. محیط در [environments.md](environments.md) و scheme در [authentication-security.md](authentication-security.md) است.
 
 ## قرارداد method
@@ -10,7 +12,7 @@
 
 **approved frontend decision.** قرارداد HTTP که این لایه دنبال می‌کند همان `POST` اعلام‌شده در spec است.
 
-**proposed architecture.** نام متد ماژول از `operationId` می‌آید. پسوندهایی مانند `Get` در `operationId` روش HTTP را عوض نمی‌کنند. method از spec خوانده می‌شود و در وضعیت فعلی `POST` است.
+**Needs Review.** نام عمومی، کلاس و متد است، مثل `StoresApi.get`. `operationId` روی قرارداد می‌ماند و نام کلاس نیست. پسوند `Get` در `operationId` روش HTTP را عوض نمی‌کند. method از spec خوانده می‌شود و برای این دو operation برابر `POST` است.
 
 ## پایهٔ نشانی
 
@@ -40,7 +42,7 @@
 
 **verified backend fact.** Bearer فقط برای همان ۳۰ operation که `bearerAuth` را صریح اعلام کرده‌اند الزامی است. وجود scheme در `components.securitySchemes` دلیل چسباندن Bearer به هر operation نیست. هشت operation با `security: []` صریح، الزام خالیِ اعلام‌شده دارند و از چهل‌وسه operation بدون فیلد جدا هستند. برای آن چهل‌وسه operation، فیلد `security` در operation نیست و در ریشه هم نیست، پس `bearerAuth` به ارث نمی‌رسد و الزام منتشرشده هیچ / not specified است.
 
-**proposed architecture.** کلاینت Bearer را فقط برای operationی می‌فرستد که `security` آن برابر `[{"bearerAuth":[]}]` است. در معماری هدف، این هدر را BFF می‌گذارد و JavaScript مرورگر توکن را نمی‌بیند. برای چهل‌وسه operation با ستون `security absent` در [api-catalog.md](api-catalog.md)، کلاینت دسترسی بدون احراز را پذیرفته‌شدهٔ زمان اجرا فرض نمی‌کند. آن پذیرش **PENDING BACKEND CONFIRMATION** است. همان شمارها در [authentication-security.md](authentication-security.md) آمده است.
+**Needs Review.** کلاینت Bearer را فقط برای operationی می‌فرستد که `security` آن برابر `[{"bearerAuth":[]}]` است. برای نشست پنل، کلاینت مرکزی همین هدر را از کلید `joorweb.panel.session.v1` می‌گذارد و JavaScript مرورگر آن مقدار را می‌بیند. هدف BFF این واقعیت را حذف نمی‌کند و در [token-and-session-lifecycle.md](token-and-session-lifecycle.md) جدا مانده است. برای چهل‌وسه operation با ستون `security absent` در [api-catalog.md](api-catalog.md)، کلاینت دسترسی بدون احراز را پذیرفته‌شدهٔ زمان اجرا فرض نمی‌کند. آن پذیرش **PENDING BACKEND CONFIRMATION** است. همان شمارها در [authentication-security.md](authentication-security.md) آمده است.
 
 ## نوع ورودی، اعتبارسنجی، و سریال‌سازی
 
@@ -62,7 +64,7 @@ spec برای timeout و cancellation فیلدی ندارد. این دو رفت�
 
 ## نام‌گذاری و نوع بازگشتی
 
-**proposed architecture.** تابع عمومی ماژول همان `operationId` را دارد. پارامترها و مقدار بازگشتی از schemaهای اعلام‌شدهٔ همان operation تایپ می‌شوند. پاسخ بدون schema با یک نوع ساختگی پر نمی‌شود. منطق ساخت درخواست بین متدها کپی نمی‌شود؛ متد فقط نام operation، ورودی تایپ‌شده، و زمینهٔ احراز را به کلاینت مرکزی می‌دهد.
+**Needs Review.** سطح عمومی، کلاس منبع و یک متد برای هر endpoint است. `StoresApi.get` و `ModulesApi.get` نام‌های تصمیم هستند. پارامتر و مقدار بازگشتی از schemaٔ همان operation می‌آیند. پاسخ بدون schema با یک نوع ساختگی پر نمی‌شود. صفحه `executeApi` و `defineApiMethod` را صدا نمی‌زند. منطق درخواست تکرار نمی‌شود. شرح کلاس در [architecture.md](architecture.md) است.
 
 ## منطق تکراری
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge as SharedBadge, Button, Card, ChartContainer, DataTable, Dialog, EmptyState, FormField, MetricCard, PageHeader, Pagination, SearchField, Select, Skeleton, TableToolbar, Tabs, TextInput, type SelectOption } from '@joorweb/shared-ui'
+import { Badge as SharedBadge, Breadcrumbs, Button, Card, ChartContainer, DataTable, Dialog, EmptyState, FormField, MetricCard, PageHeader, Pagination, SearchField, Select, Skeleton, TableToolbar, Tabs, TextInput, type SelectOption } from '@joorweb/shared-ui'
 import { ColumnChart, LineChart } from './charts.tsx'
 import { ModuleAddDialog } from './moduleAddDialog.tsx'
 import { createDemoDb, type DemoDb } from './demoDb.ts'
@@ -27,12 +27,13 @@ import { AttributeColorCode, AttributeColorDots, AttributeColorField, AttributeC
 import { AssignmentRecordDialog, AttributeRecordDialog, SampleConfirm, UserRecordDialog, WalletMoveDialog, sampleSaved } from './recordForms.tsx'
 import { StoreCreateDialog } from './storeCreateDialog.tsx'
 import { attributeColorDefault, attributeValueName, nextAttributeValueId, storedAttributeColor } from './attributeColor.ts'
+import { panelPaths } from './panelPaths.ts'
 import type { MenuPageId, PanelTarget } from './sourcePages.ts'
 import { usePanelViewerName } from './panelViewer.ts'
 import { ModulesApi } from '../api/modulesApi.ts'
 import type { ModuleCatalogGetResponse } from '../api/moduleCatalogGet.ts'
 import { StoresApi } from '../api/storesApi.ts'
-import type { PlatformStoreSummary, PlatformStoresGetResponse } from '../api/platformStoresGet.ts'
+import type { PlatformStoreListItem, PlatformStoreRecord, PlatformStoresGetResponse } from '../api/platformStoresGet.ts'
 import { currentStoredPanelSession } from '../panel-login/storedSession.ts'
 
 function catalogClient(): QueryClient {
@@ -67,7 +68,6 @@ export type PanelBodyProps = {
   storeList?: StoreListState
   moduleList?: ModuleListState
 }
-
 
 function Badge({ status, label }: { status: string; label: string }) {
   return <SharedBadge className={`pp-badge tone-${toneFor(status)}`}>{label}</SharedBadge>
@@ -266,11 +266,44 @@ function Kpi({ label, value, extra, delta, icon, tone }: { label: string; value:
   )
 }
 
-function storePage(data: PlatformStoresGetResponse['data']): { rows: PlatformStoreSummary[]; total: string; hasMore: boolean; next: string | null } {
+const storeEmpty = '—'
+const storeSkeletonDelayMs = 150
+function storePage(data: PlatformStoresGetResponse['data']): { rows: PlatformStoreListItem[]; total: string; hasMore: boolean; next: string | null } {
   if ('items' in data) {
     return { rows: data.items, total: data.total_count, hasMore: data.has_more, next: data.next_after_id }
   }
-  return { rows: [data.store], total: '1', hasMore: false, next: null }
+  return { rows: [], total: '0', hasMore: false, next: null }
+}
+
+function shownCount(value: string): string {
+  if (!/^(0|[1-9][0-9]*)$/.test(value)) return storeEmpty
+  return fa(value)
+}
+
+function blank(value: string | null | undefined): string {
+  if (value === null || value === undefined || value.trim() === '') return storeEmpty
+  return value
+}
+
+function isListItem(store: PlatformStoreRecord): store is PlatformStoreListItem {
+  return 'active_modules' in store
+}
+
+function moduleCountLabel(count: number): string {
+  return `${fa(String(count))} ماژول`
+}
+
+function useRequestSkeleton(pending: boolean): boolean {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    if (!pending) {
+      setVisible(false)
+      return
+    }
+    const timer = setTimeout(() => setVisible(true), storeSkeletonDelayMs)
+    return () => clearTimeout(timer)
+  }, [pending])
+  return visible
 }
 
 function shownTime(value: string): string {
@@ -280,24 +313,133 @@ function shownTime(value: string): string {
 }
 
 function StoresArea(props: PanelBodyProps) {
-  const [afterId, setAfterId] = useState<string | null>(null)
-  const [client] = useState(catalogClient)
-  const detail = props.view.page === 'store' && 'storeId' in props.view && 'storeTypeCode' in props.view ? props.view : null
+  const [localAfterId, setLocalAfterId] = useState<string | null>(null)
+  const [localClient] = useState(catalogClient)
+  const afterId = props.storeList ? props.storeList.afterId : localAfterId
+  const onAfterId = props.storeList ? props.storeList.onAfterId : setLocalAfterId
+  const client = props.storeList ? props.storeList.client : localClient
+  const detail = props.view.page === 'store' && 'storeTypeCode' in props.view ? props.view : null
+  const bareId = props.view.page === 'store' && 'storeId' in props.view && !('storeTypeCode' in props.view) ? props.view.storeId : null
   return (
     <QueryClientProvider client={client}>
       {detail ? (
         <StoreSummary {...props} storeId={detail.storeId} storeTypeCode={detail.storeTypeCode} />
+      ) : bareId ? (
+        <BareStore {...props} storeId={bareId} />
       ) : props.view.page === 'store' ? (
-        <StoreRecordUnavailable onOpen={props.onOpen} />
+        <StoreRecordUnavailable />
       ) : (
-        <StoresCatalog {...props} afterId={afterId} onAfterId={setAfterId} />
+        <StoresCatalog {...props} afterId={afterId} onAfterId={onAfterId} />
       )}
     </QueryClientProvider>
   )
 }
 
+function storeTypeIn(data: unknown, storeId: string): string | null {
+  if (typeof data !== 'object' || data === null) return null
+  if ('store_id' in data && 'store_type_code' in data) {
+    const store = data as PlatformStoreRecord
+    return store.store_id === storeId ? store.store_type_code : null
+  }
+  if (!('data' in data)) return null
+  const body = (data as PlatformStoresGetResponse).data
+  if ('items' in body) return body.items.find((item) => item.store_id === storeId)?.store_type_code ?? null
+  return body.store.store_id === storeId ? body.store.store_type_code : null
+}
+
+function storeTypeFromCache(client: QueryClient, storeId: string): string | null {
+  const entries = client.getQueriesData<PlatformStoresGetResponse>({ queryKey: ['platformStoresGet'] })
+  for (const [, data] of entries) {
+    const type = storeTypeIn(data, storeId)
+    if (type) return type
+  }
+  return null
+}
+
+function BareStore(props: PanelBodyProps & { storeId: string }) {
+  const client = useQueryClient()
+  const signedIn = currentStoredPanelSession() !== null
+  const cached = storeTypeFromCache(client, props.storeId)
+  const list = useQuery({
+    queryKey: ['platformStoresGet', null],
+    enabled: signedIn && cached === null,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
+    queryFn: async () => {
+      const result = await StoresApi.get({})
+      if (!result.ok) throw new Error('catalog-request-failed')
+      return result.body
+    },
+  })
+  const type = cached ?? storeTypeIn(list.data, props.storeId)
+  if (!signedIn || (list.isFetched && !type)) return <StoreRecordUnavailable />
+  if (list.isError && !type) {
+    return (
+      <div className="pp-actions">
+        <p className="pp-note">دریافت فروشگاه انجام نشد.</p>
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => { void list.refetch() }}>تلاش دوباره</Button>
+      </div>
+    )
+  }
+  if (!type) return <StoreDetailSkeleton />
+  return <StoreSummary {...props} storeId={props.storeId} storeTypeCode={type} />
+}
+
+const storeListNeeded = {
+  search: 'جست‌وجوی نام، دامنه یا شهر API Required است. پارامتری در قرارداد نیست، درخواستی اضافه نشد، و فهرست فیلتر نشد.',
+  status: 'فیلتر وضعیت API Required است. پارامتر و فهرست مقدار در قرارداد نیست، درخواستی اضافه نشد، و فهرست فیلتر نشد.',
+  plan: 'فیلتر طرح API Required است. داده و قرارداد طرح در این فهرست نیست، درخواستی اضافه نشد، و فهرست فیلتر نشد.',
+} as const
+
+function StoreListFilters({ onNeed }: { onNeed: (message: string) => void }) {
+  const [search, setSearch] = useState('')
+  return (
+    <div className="pp-store-filters" dir="rtl">
+      <SearchField
+        className="pp-store-search"
+        classNames={{ input: 'pp-store-search-input' }}
+        label="جست‌وجوی فروشگاه"
+        id="pp-stores-search"
+        placeholder="نام، دامنه یا شهر..."
+        value={search}
+        onChange={setSearch}
+        onSearch={() => onNeed(storeListNeeded.search)}
+      />
+      <StoreListFilter label="همه وضعیت‌ها" onUse={() => onNeed(storeListNeeded.status)} />
+      <StoreListFilter label="همه طرح‌ها" onUse={() => onNeed(storeListNeeded.plan)} />
+    </div>
+  )
+}
+
+function StoreListFilter({ label, onUse }: { label: string; onUse: () => void }) {
+  return (
+    <div
+      className="pp-store-filter"
+      onPointerDown={(event) => {
+        event.preventDefault()
+        onUse()
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+        event.preventDefault()
+        onUse()
+      }}
+    >
+      <Select
+        className="pp-store-filter-input"
+        aria-label={label}
+        value=""
+        onChange={() => onUse()}
+        options={[{ value: '', label }]}
+      />
+    </div>
+  )
+}
+
 function StoresCatalog({ onOpen, afterId, onAfterId }: PanelBodyProps & { afterId: string | null; onAfterId: (afterId: string | null) => void }) {
   const [creating, setCreating] = useState(false)
+  const [moduleStoreId, setModuleStoreId] = useState<string | null>(null)
+  const [needed, setNeeded] = useState<string | null>(null)
   const signedIn = currentStoredPanelSession() !== null
   const query = useQuery({
     queryKey: ['platformStoresGet', afterId],
@@ -311,9 +453,11 @@ function StoresCatalog({ onOpen, afterId, onAfterId }: PanelBodyProps & { afterI
     },
   })
   const page = query.data ? storePage(query.data.data) : null
+  const showSkeleton = useRequestSkeleton(query.isLoading && !query.isError)
+  const moduleStore = page?.rows.find((store) => store.store_id === moduleStoreId) ?? null
   return (
-    <div>
-      <Head title="فروشگاه‌ها" sub={page ? `${fa(page.total)} فروشگاه` : 'فروشگاه‌ها'}>
+    <div className="pp-stores">
+      <Head title="فروشگاه‌ها" sub={page ? `${shownCount(page.total)} فروشگاه` : 'فروشگاه‌ها'}>
         <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setCreating(true)}>+ فروشگاه جدید</Button>
       </Head>
       {creating ? (
@@ -324,7 +468,8 @@ function StoresCatalog({ onOpen, afterId, onAfterId }: PanelBodyProps & { afterI
         />
       ) : null}
       <Card className="pp-card">
-        {query.isLoading ? <p className="pp-note">در حال دریافت</p> : null}
+        <StoreListFilters onNeed={setNeeded} />
+        {showSkeleton ? <StoreTableSkeleton /> : null}
         {query.isError ? (
           <div className="pp-actions">
             <p className="pp-note">دریافت فروشگاه‌ها انجام نشد.</p>
@@ -339,11 +484,37 @@ function StoresCatalog({ onOpen, afterId, onAfterId }: PanelBodyProps & { afterI
               rows={page.rows.map((store) => ({ id: store.store_id, store }))}
               onRowClick={(row) => onOpen({ page: 'store', storeId: row.store.store_id, storeTypeCode: row.store.store_type_code })}
               columns={[
-                { id: 'name', header: 'فروشگاه', cell: (row) => <b>{row.store.name}</b> },
-                { id: 'type', header: 'نوع', cell: (row) => <span dir="ltr">{row.store.store_type_code}</span> },
-                { id: 'parent', header: 'بالادست', cell: (row) => row.store.parent_store_name },
-                { id: 'created', header: 'ایجاد', cell: (row) => <span className="pp-num">{shownTime(row.store.created_at)}</span> },
-                { id: 'status', header: 'وضعیت', cell: (row) => <Badge status={row.store.status} label={row.store.status} /> },
+                {
+                  id: 'name',
+                  header: 'فروشگاه',
+                  cell: (row) => (
+                    <span className="pp-store-name">
+                      <b>{blank(row.store.name)}</b>
+                      <span className="pp-store-meta">
+                        {`بالادست: ${blank(row.store.parent_store_name)} · ایجاد: ${shownTime(row.store.created_at)}`}
+                      </span>
+                    </span>
+                  ),
+                },
+                { id: 'type', header: 'نوع', cell: (row) => <span dir="ltr">{blank(row.store.store_type_code)}</span> },
+                { id: 'owner', header: 'مالک', cell: (row) => blank(row.store.owner_name) },
+                { id: 'domain', header: 'دامنه', cell: (row) => <span dir="ltr">{blank(row.store.domain)}</span> },
+                {
+                  id: 'modules',
+                  header: 'ماژول‌ها',
+                  cell: (row) => row.store.active_modules.length === 0 ? storeEmpty : (
+                    <button type="button" className="pp-store-module-count" onClick={() => setModuleStoreId(row.store.store_id)}>
+                      {moduleCountLabel(row.store.active_modules.length)}
+                    </button>
+                  ),
+                },
+                {
+                  id: 'status',
+                  header: 'وضعیت',
+                  cell: (row) => row.store.status.trim() === ''
+                    ? storeEmpty
+                    : <Badge status={row.store.status} label={shownStoreStatus(row.store.status)} />,
+                },
               ]}
             />
           </div>
@@ -355,26 +526,149 @@ function StoresCatalog({ onOpen, afterId, onAfterId }: PanelBodyProps & { afterI
           </div>
         ) : null}
       </Card>
+      {moduleStore ? (
+        <div className="pp-modal">
+          <button type="button" className="pp-modal-backdrop" aria-label="بستن" onClick={() => setModuleStoreId(null)} />
+          <Dialog
+            open
+            title="ماژول‌های فعال"
+            onDismiss={() => setModuleStoreId(null)}
+            className="pp-dialog"
+            classNames={{ title: 'pp-dialog-title', body: 'pp-dialog-body' }}
+          >
+            <ul className="pp-store-module-list">
+              {moduleStore.active_modules.map((item, index) => (
+                <li key={`${item.module_code}:${index}`}>{blank(item.module_name)}</li>
+              ))}
+            </ul>
+          </Dialog>
+        </div>
+      ) : null}
+      {needed ? (
+        <div className="pp-modal">
+          <button type="button" className="pp-modal-backdrop" aria-label="بستن" onClick={() => setNeeded(null)} />
+          <Dialog
+            open
+            title="API Required"
+            onDismiss={() => setNeeded(null)}
+            className="pp-dialog"
+            classNames={{ title: 'pp-dialog-title', body: 'pp-dialog-body' }}
+          >
+            <p>{needed}</p>
+          </Dialog>
+        </div>
+      ) : null}
     </div>
   )
 }
 
-function StoreRecordUnavailable({ onOpen }: { onOpen: (target: PanelTarget) => void }) {
+const moduleSkeletonRows = 10
+const moduleSkeletonHeaders = ['ردیف', 'ماژول', 'کد', 'دسته', 'والد', 'وضعیت', 'تخصیص فعال', 'عملیات'] as const
+
+function ModuleTableSkeleton() {
+  const rows = Array.from({ length: moduleSkeletonRows }, (_, index) => ({ id: `module-skeleton-${index}` }))
+  return (
+    <div className="pp-table-wrap" aria-busy="true">
+      <p className="pp-module-cue" role="status">در حال دریافت</p>
+      <DataTable
+        label="در حال دریافت ماژول‌ها"
+        rows={rows}
+        columns={moduleSkeletonHeaders.map((header) => ({
+          id: header,
+          header,
+          cell: () => <Skeleton className="pp-module-skel" />,
+        }))}
+      />
+    </div>
+  )
+}
+
+function StoreTableSkeleton() {
+  const rows = Array.from({ length: 4 }, (_, index) => ({ id: `store-skeleton-${index}` }))
+  return (
+    <div className="pp-table-wrap" aria-busy="true">
+      <p className="pp-store-cue" role="status">در حال دریافت</p>
+      <DataTable
+        label="در حال دریافت فروشگاه‌ها"
+        rows={rows}
+        columns={['فروشگاه', 'نوع', 'مالک', 'دامنه', 'ماژول‌ها', 'وضعیت'].map((header) => ({
+          id: header,
+          header,
+          cell: () => <Skeleton className={header === 'فروشگاه' ? 'pp-store-skel pp-store-skel-name' : 'pp-store-skel'} />,
+        }))}
+      />
+    </div>
+  )
+}
+
+function StoreRecordUnavailable() {
   return (
     <div>
-      <Head title="فروشگاه پیدا نشد">
-        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => onOpen({ page: 'stores' })}>فروشگاه‌ها</Button>
-      </Head>
+      <Head title="فروشگاه پیدا نشد" />
       <EmptyState className="pp-empty" title="این فروشگاه وجود ندارد" />
     </div>
   )
 }
 
+function shownStoreStatus(status: string): string {
+  return status === 'active' ? 'فعال' : status
+}
+
+function StoreTrail({ name, onOpen }: { name: string; onOpen: (target: PanelTarget) => void }) {
+  return (
+    <div onClick={(event) => {
+      const link = event.target instanceof Element ? event.target.closest('a') : null
+      if (link?.getAttribute('href') !== panelPaths.stores) return
+      event.preventDefault()
+      onOpen({ page: 'stores' })
+    }}>
+      <Breadcrumbs
+        label="مسیر فروشگاه"
+        items={[
+          { label: 'فروشگاه‌ها', href: panelPaths.stores },
+          { label: name, current: true },
+        ]}
+        classNames={{ list: 'pp-store-crumbs', item: 'pp-store-crumb' }}
+      />
+    </div>
+  )
+}
+
+function storeMark(name: string): string {
+  const trimmed = name.trim()
+  if (trimmed === '') return storeEmpty
+  return Array.from(trimmed)[0] ?? storeEmpty
+}
+
+function StoreFact({ label, value, ltr = false }: { label: string; value: string; ltr?: boolean }) {
+  return (
+    <div className="pp-store-fact">
+      <dt>{label}</dt>
+      <dd className={ltr ? 'pp-num' : undefined} dir={ltr ? 'ltr' : undefined}>{value}</dd>
+    </div>
+  )
+}
+
+const storeMissing = 'اطلاعات موجود نیست'
+const storeBlocked = {
+  edit: 'ویرایش فروشگاه API Required است. درخواستی فرستاده نشد.',
+  suspend: 'تعلیق فروشگاه API Required است. وضعیت عوض نشد و درخواستی فرستاده نشد.',
+  assign: 'تخصیص ماژول API Required است. منبع target_membership_id در قرارداد نیست و درخواستی فرستاده نشد.',
+} as const
+
+function slot(value: string | null | undefined, present: boolean): string {
+  if (!present) return storeMissing
+  return blank(value)
+}
+
 function StoreSummary({ onOpen, storeId, storeTypeCode }: PanelBodyProps & { storeId: string; storeTypeCode: string }) {
+  const [blocked, setBlocked] = useState<string | null>(null)
   const signedIn = currentStoredPanelSession() !== null
   const query = useQuery({
     queryKey: ['platformStoresGet', 'detail', storeId, storeTypeCode],
     enabled: signedIn,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
     queryFn: async () => {
       const result = await StoresApi.get({ target_store_id: storeId, store_type_code: storeTypeCode })
       if (!result.ok) throw new Error('catalog-request-failed')
@@ -383,12 +677,24 @@ function StoreSummary({ onOpen, storeId, storeTypeCode }: PanelBodyProps & { sto
     },
   })
   const store = query.data
+  const listed = store && isListItem(store) ? store : null
+  const modules = listed?.active_modules ?? []
+  const showSkeleton = useRequestSkeleton(query.isLoading && !query.isError)
   return (
-    <div>
-      <Head title={store ? store.name : 'فروشگاه'}>
-        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => onOpen({ page: 'stores' })}>فروشگاه‌ها</Button>
-      </Head>
-      {query.isLoading ? <p className="pp-note">در حال دریافت</p> : null}
+    <div className="pp-stores pp-store-detail">
+      <PageHeader
+        className="pp-head pp-store-detail-head"
+        title={store ? blank(store.name) : 'فروشگاه'}
+        subtitle={store ? <StoreTrail name={blank(store.name)} onOpen={onOpen} /> : undefined}
+        classNames={{ subtitle: 'pp-sub', actions: 'pp-actions pp-store-detail-actions' }}
+        actions={(
+          <>
+            <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setBlocked(storeBlocked.edit)}>ویرایش</Button>
+            <Button weight="secondary" type="button" className="pp-btn pp-store-suspend" onClick={() => setBlocked(storeBlocked.suspend)}>تعلیق فروشگاه</Button>
+          </>
+        )}
+      />
+      {showSkeleton ? <StoreDetailSkeleton /> : null}
       {query.isError ? (
         <div className="pp-actions">
           <p className="pp-note">دریافت فروشگاه انجام نشد.</p>
@@ -397,17 +703,113 @@ function StoreSummary({ onOpen, storeId, storeTypeCode }: PanelBodyProps & { sto
       ) : null}
       {!query.isLoading && !query.isError && !store ? <EmptyState className="pp-empty" title="این فروشگاه وجود ندارد" /> : null}
       {store ? (
-        <Card className="pp-card pp-pad">
-          <p>شناسه: <span className="pp-num" dir="ltr">{store.store_id}</span></p>
-          <p>نام: {store.name}</p>
-          <p>وضعیت: <Badge status={store.status} label={store.status} /></p>
-          <p>نوع: <span dir="ltr">{store.store_type_code}</span></p>
-          <p>شناسهٔ بالادست: <span className="pp-num" dir="ltr">{store.parent_store_id}</span></p>
-          <p>نام بالادست: {store.parent_store_name}</p>
-          <p>نوع بالادست: <span dir="ltr">{store.parent_store_type_code}</span></p>
-          <p>ایجاد: <span className="pp-num">{shownTime(store.created_at)}</span></p>
-        </Card>
+        <div className="pp-store-detail-grid">
+          <div className="pp-store-side">
+            <Card className="pp-card pp-store-info">
+              <div className="pp-store-info-top">
+                <span className="pp-store-mark" aria-hidden="true">{storeMark(store.name)}</span>
+                <div>
+                  <h2>{blank(store.name)}</h2>
+                  {store.status.trim() === '' ? <span>{storeEmpty}</span> : <Badge status={store.status} label={shownStoreStatus(store.status)} />}
+                </div>
+              </div>
+              <dl className="pp-store-facts">
+                <StoreFact label="مالک" value={slot(listed?.owner_name, listed !== null)} />
+                <StoreFact label="نوع فروشگاه" value={blank(store.store_type_code)} ltr />
+                <StoreFact label="دامنه پلتفرم" value={slot(listed?.domain, listed !== null)} ltr />
+                <StoreFact label="دامنه اختصاصی" value={storeMissing} ltr />
+                <StoreFact label="شهر" value={storeMissing} />
+                <StoreFact label="تلفن" value={storeMissing} ltr />
+                <StoreFact label="تاریخ راه‌اندازی" value={shownTime(store.created_at)} />
+              </dl>
+              <div className="pp-store-stats">
+                <div className="pp-store-stat">
+                  <span>سفارش‌ها</span>
+                  <strong>{storeEmpty}</strong>
+                </div>
+                <div className="pp-store-stat">
+                  <span>فروش تجمعی</span>
+                  <strong>{storeEmpty}</strong>
+                </div>
+              </div>
+            </Card>
+            <Card className="pp-card pp-store-subscription">
+              <h2>اشتراک</h2>
+              <dl className="pp-store-facts">
+                <StoreFact label="نوع اشتراک" value={storeMissing} />
+                <StoreFact label="وضعیت" value={storeMissing} />
+                <StoreFact label="تمدید بعدی" value={storeMissing} />
+              </dl>
+            </Card>
+          </div>
+          <Card className="pp-card pp-store-modules-card">
+            <div className="pp-store-modules-head">
+              <h2 className="pp-store-modules-title">ماژول‌های این فروشگاه</h2>
+              <Button weight="secondary" type="button" className="pp-btn pp-store-assign" onClick={() => setBlocked(storeBlocked.assign)}>تخصیص ماژول</Button>
+            </div>
+            <p className="pp-store-revoke-note">لغو در دسترس نیست: شناسهٔ عضویت در قرارداد نیست.</p>
+            {modules.length === 0 ? <p className="pp-store-missing">{listed ? 'ماژولی نیست' : storeMissing}</p> : null}
+            <div className="pp-table-wrap">
+              <DataTable
+                label="ماژول‌های این فروشگاه"
+                rows={modules.map((item, index) => ({ id: `${item.module_code}:${index}`, item }))}
+                columns={[
+                  {
+                    id: 'module',
+                    header: 'ماژول',
+                    cell: (row) => (
+                      <span className="pp-store-module-cell">
+                        <b>{blank(row.item.module_name)}</b>
+                        <span className="pp-store-module-code" dir="ltr">{blank(row.item.module_code)}</span>
+                      </span>
+                    ),
+                  },
+                  { id: 'start', header: 'تاریخ شروع', cell: () => storeEmpty },
+                  { id: 'end', header: 'تاریخ پایان', cell: () => storeEmpty },
+                  { id: 'state', header: 'وضعیت', cell: () => storeEmpty },
+                  {
+                    id: 'action',
+                    header: 'عملیات',
+                    cell: () => (
+                      <Button weight="tertiary" type="button" className="pp-btn pp-store-revoke" disabled>لغو</Button>
+                    ),
+                  },
+                ]}
+              />
+            </div>
+          </Card>
+        </div>
       ) : null}
+      {blocked ? (
+        <div className="pp-modal">
+          <button type="button" className="pp-modal-backdrop" aria-label="بستن" onClick={() => setBlocked(null)} />
+          <Dialog
+            open
+            title="API Required"
+            onDismiss={() => setBlocked(null)}
+            className="pp-dialog"
+            classNames={{ title: 'pp-dialog-title', body: 'pp-dialog-body' }}
+          >
+            <p>{blocked}</p>
+          </Dialog>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function StoreDetailSkeleton() {
+  return (
+    <div className="pp-store-detail-grid" aria-busy="true">
+      <Card className="pp-card pp-store-info">
+        <p className="pp-store-cue" role="status">در حال دریافت</p>
+        <Skeleton className="pp-store-skel pp-store-skel-name" />
+        {Array.from({ length: 5 }, (_, index) => <Skeleton key={index} className="pp-store-skel" />)}
+      </Card>
+      <Card className="pp-card pp-store-modules-card">
+        <Skeleton className="pp-store-skel" />
+        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="pp-store-skel" />)}
+      </Card>
     </div>
   )
 }
@@ -597,42 +999,6 @@ function Accounting({ db, onOpen }: PanelBodyProps) {
           </Button>
         ))}
       </Card>
-    </div>
-  )
-}
-
-const storeSkeletonDelayMs = 150
-
-function useRequestSkeleton(pending: boolean): boolean {
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    if (!pending) {
-      setVisible(false)
-      return
-    }
-    const timer = setTimeout(() => setVisible(true), storeSkeletonDelayMs)
-    return () => clearTimeout(timer)
-  }, [pending])
-  return visible
-}
-
-const moduleSkeletonRows = 10
-const moduleSkeletonHeaders = ['ردیف', 'ماژول', 'کد', 'دسته', 'والد', 'وضعیت', 'تخصیص فعال', 'عملیات'] as const
-
-function ModuleTableSkeleton() {
-  const rows = Array.from({ length: moduleSkeletonRows }, (_, index) => ({ id: `module-skeleton-${index}` }))
-  return (
-    <div className="pp-table-wrap" aria-busy="true">
-      <p className="pp-module-cue" role="status">در حال دریافت</p>
-      <DataTable
-        label="در حال دریافت ماژول‌ها"
-        rows={rows}
-        columns={moduleSkeletonHeaders.map((header) => ({
-          id: header,
-          header,
-          cell: () => <Skeleton className="pp-module-skel" />,
-        }))}
-      />
     </div>
   )
 }
@@ -869,6 +1235,7 @@ function ModulesCatalog({
     </div>
   )
 }
+
 function Assignments({ db, onOpen, onChange, onToast }: PanelBodyProps) {
   const [tab, setTab] = useState<'user' | 'module'>('user')
   const [userId, setUserId] = useState(102)

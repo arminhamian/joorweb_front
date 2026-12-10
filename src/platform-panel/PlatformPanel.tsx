@@ -1,7 +1,7 @@
 import './platform-panel.css'
 import { Badge, Button, EmptyState, Icon, IconButton, NavigationMenu, TextInput, Toast, type NavigationMenuItem } from '@joorweb/shared-ui'
 import { QueryClient } from '@tanstack/react-query'
-import { Component, createContext, useContext, useEffect, useMemo, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { Component, createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Outlet, useInRouterContext, useLocation, useNavigate } from 'react-router-dom'
 import type { LoginArea, LoginUser } from '../api/authLogin.ts'
 import { createDemoDb, type DemoDb } from './demoDb.ts'
@@ -119,6 +119,8 @@ function PanelFrame({ area, username, user = null, registry = platformModuleRegi
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const accountRef = useRef<HTMLDivElement>(null)
   const [toasts, setToasts] = useState<{ id: number; text: string; ok: boolean }[]>([])
 
   useEffect(() => {
@@ -130,11 +132,23 @@ function PanelFrame({ area, username, user = null, registry = platformModuleRegi
       if (event.key === 'Escape') {
         setSearchOpen(false)
         setBellOpen(false)
+        setAccountOpen(false)
       }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
+
+  useEffect(() => {
+    if (!accountOpen) return
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Node) || accountRef.current?.contains(target)) return
+      setAccountOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    return () => document.removeEventListener('pointerdown', onPointer)
+  }, [accountOpen])
 
   function toast(text: string, ok = true) {
     const id = Date.now() + Math.random()
@@ -313,13 +327,42 @@ function PanelFrame({ area, username, user = null, registry = platformModuleRegi
                   </div>
                 ) : null}
               </div>
-              <div className="pp-who">
-                <div className="pp-avatar">{experimental ? 'ن' : <SignedInMark />}</div>
-                <div>
-                  <b><SignedInName experimental={experimental} /></b>
-                  <small>{experimental ? 'بدون ورود' : 'مدیر پلتفرم'}</small>
-                  {onLogout ? <Button weight="tertiary" type="button" className="pp-note" onClick={onLogout}>خروج</Button> : null}
-                </div>
+              <div className="pp-who" ref={accountRef}>
+                {onLogout ? (
+                  <>
+                    <button
+                      type="button"
+                      className="pp-who-trigger"
+                      aria-expanded={accountOpen}
+                      aria-haspopup="menu"
+                      aria-controls="pp-account-menu"
+                      onClick={() => {
+                        setSearchOpen(false)
+                        setBellOpen(false)
+                        setAccountOpen((value) => !value)
+                      }}
+                    >
+                      <span className="pp-avatar">{experimental ? 'ن' : <SignedInMark />}</span>
+                      <span className="pp-who-text">
+                        <b><SignedInName experimental={experimental} /></b>
+                        <small>{experimental ? 'بدون ورود' : 'مدیر پلتفرم'}</small>
+                      </span>
+                    </button>
+                    {accountOpen ? (
+                      <div className="pp-drop pp-account" id="pp-account-menu" role="menu" aria-label="حساب">
+                        <button type="button" role="menuitem" className="pp-account-item" onClick={() => { setAccountOpen(false); onLogout() }}>خروج از حساب</button>
+                      </div>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <div className="pp-avatar">{experimental ? 'ن' : <SignedInMark />}</div>
+                    <div>
+                      <b><SignedInName experimental={experimental} /></b>
+                      <small>{experimental ? 'بدون ورود' : 'مدیر پلتفرم'}</small>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </header>

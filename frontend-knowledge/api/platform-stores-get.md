@@ -2,6 +2,10 @@
 
 **وضعیت سند: Needs Review.** این برچسب تصویب نیست.
 
+**مشاهدهٔ ۹ دسامبر ۲۰۲۶. Needs Review. این سند را Approved نمی‌کند و متن ۷ دسامبر پایین را پاک نمی‌کند.** GET فقط‌خواندنی همان نشانی، `info.version` برابر `1.30.0-platform-stores-v12` را دید. path و method این operation همان ماند: POST `/api/v1/platform/stores/get`. شکل درخواستی `oneOf` هنوز دو شیء با همان نام فیلدها بود: فهرست با `required` خالی و فیلدهای `under_store_id`، `context_area_code`، `store_type_code`، `after_id`، `limit`؛ جزئیات با `required` برابر `target_store_id` و `store_type_code`. pattern و حداقل و حداکثر در این مشاهده دوباره سنجیده نشد.
+
+`PlatformStoreSummary` در این نسخه `additionalProperties: false` است و `required` این‌هاست: `store_id`، `store_type_code`، `name`، `name_en`، `unique_name`، `owner_name`، `domain`، `active_modules`، `created_at`، `parent_store_id`، `parent_store_name`، `parent_store_type_code`، `status`. `name_en`، `unique_name`، `owner_name`، و `domain` از نوع رشته یا `null` هستند. این با بند «هشت فیلد لازم» پایین یکی نیست. پایین، رکورد ۷ دسامبر می‌ماند تا مقایسهٔ فیلدبه فیلد تمام شود. کد `parseListItem` همان کلیدهای پهن را لازم دارد و `owner_name` و `domain` تهی را رد می‌کند. اختلاف تهی‌پذیری Needs Review است.
+
 منبع این متن یک GET روی `https://api.joorweb.ir/openapi.json` است. زمان پاسخ سرور `Date: Mon, 07 Dec 2026 14:46:41 GMT` است، یعنی ۱۸:۱۶:۴۱ آسیا/تهران (UTC+03:30). `openapi` برابر `3.1.1` و `info.version` برابر `1.29.0-phase1-order-state-cod-module-catalog-a1` بود. `info.title` برابر `Joorweb API v1` بود. سرور spec همان `https://api.joorweb.ir` با شرح «محیط توسعه و آزمون جوروب» است.
 
 GET دوباره در ۷ دسامبر ۲۰۲۶، با `Date: Mon, 07 Dec 2026 15:35:19 GMT` یعنی ۱۹:۰۵:۱۹ آسیا/تهران، همان `openapi`، همان `info.version`، و ۸۷ path را دید. `Last-Modified` برابر `Mon, 07 Dec 2026 14:26:29 GMT` یعنی ۱۷:۵۶:۲۹ آسیا/تهران بود. بدنهٔ همین operation با این سند یکی بود. schema اینجا تکرار نشده است.
@@ -88,7 +92,9 @@ GET دوباره در ۷ دسامبر ۲۰۲۶، با `Date: Mon, 07 Dec 2026 15
 
 فهرست وضعیت معتبر فروشگاه در این operation نوشته نشده است. `host_status` در `storeCreate` فیلد دیگری است و enum آن فقط `active` است. وضعیت ردیف `moduleGrant` هم وضعیت فروشگاه نیست.
 
-نمونهٔ پاسخ برای فهرست یا جزئیات در spec نیست. فیلد جزئیات از روی نمونه ساخته نمی‌شود. خروجی نوشته‌شده همان schemaٔ `PlatformStoreSummary` است، نه یک نمونهٔ پاسخ.
+schemaٔ منتشرشدهٔ `PlatformStoreSummary` همان هشت فیلد بالاست. یک نمونهٔ واقعی فهرست، که در spec نیست و این سند را Approved نمی‌کند، `data.items` را پهن‌تر از آن schema نشان داد. هر آیتم این کلیدها را دارد: `store_id`، `store_type_code`، `name`، `name_en`، `unique_name`، `owner_name`، `domain`، `active_modules`، `created_at`، `parent_store_id`، `parent_store_name`، `parent_store_type_code`، `status`. `name_en` و `unique_name` در آن نمونه `null` بودند. `active_modules` آرایه‌ای از `module_code` و `module_name` است. `total_count` همان رشته ماند، از جمله `"5"`. `status` در نمونه `active` بود و فهرست مقدار نساخت. `store_id` رشته ماند. `after_id` و `next_after_id` عوض نشدند.
+
+نمونهٔ `target_store_id` در این مشاهده نبود. شکل جزئیاتِ نوشته‌شده هنوز `data.store` از نوع `PlatformStoreSummary` است. اگر همان شیء فهرست در جزئیات برسد، همان فیلدها خوانده می‌شوند. فیلدی که در هیچ‌کدام نیست ساخته نمی‌شود. `active_modules` فهرست نمایش است و endpoint مدیریت ماژول فروشگاه نیست. شهر و تلفن در این نمونه نیستند.
 
 ## خطا
 

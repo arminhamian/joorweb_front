@@ -30,7 +30,8 @@ Source file: `packages/shared-ui/src/components/button/Button.tsx`.
 | `children` | `ReactNode` | Required | none | Caller content rendered in this component. |
 | `type` | `"button" \| "submit" \| "reset"` | Optional | "button" | Native button type. |
 | `disabled` | `boolean` | Optional | false | Sets the native disabled state when this control uses one. |
-| `loading` | `boolean` | Optional | false | Sets aria-busy and data-loading. Does not set disabled and does not cancel a click. |
+| `loading` | `boolean` | Optional | false | Sets aria-busy and data-loading. Does not set disabled. A click, Enter, or Space does not run, and the button does not submit or reset. |
+| `onClick` | `(event: MouseEvent<HTMLButtonElement>) => void` | Optional | undefined | Runs on activation when the button is not disabled and not loading. It does not call preventDefault, so submit and reset keep the native action. |
 | `className` | `string` | Optional | undefined | Attaches page CSS. It does not change behavior. |
 
 ## Data Types
@@ -43,6 +44,8 @@ export interface ButtonProps {
   type?: "button" | "submit" | "reset"
   disabled?: boolean
   loading?: boolean
+  /** Runs on activation. It does not cancel submit or reset. */
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void
   /** Attaches page CSS. It does not change behavior. */
   className?: string
 }
@@ -66,7 +69,7 @@ export function ExampleButton() {
 
 ## Events
 
-Button has no callback prop and no `onClick`. `type="submit"` uses the native form submit. `disabled` blocks the native button. `loading` does not set `disabled` and does not cancel a click, because this component adds no click handler.
+`onClick` is optional. While the button is not loading, the handler does not call `preventDefault`, so `type="submit"` still submits and `type="reset"` still resets. `disabled` blocks the native button. `loading` does not set `disabled`. A click, Enter, or Space while loading does not call `onClick` and does not submit or reset.
 
 ## States
 
@@ -92,7 +95,7 @@ There is no `Button.css`. `Button.tsx` imports no stylesheet and does not read `
 
 ## Unsupported
 
-No `classNames` prop. No `ref` prop. No stylesheet is imported by this component. No `onClick`, no `href`, no native button spread, and no `ref`. `loading` does not disable the button. Button does not render Spinner.
+No `classNames` prop. No `ref` prop. No stylesheet is imported by this component. No `href`, no native button spread, and no `ref`. `loading` does not set `disabled`. While loading, the button does not run its click and does not submit or reset. Button does not render Spinner.
 
 ## Discrepancies
 

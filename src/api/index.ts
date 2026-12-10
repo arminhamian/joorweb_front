@@ -58,6 +58,9 @@ export {
 export {
   parsePlatformStoresGet,
   validatePlatformStoresGet,
+  type PlatformStoreListItem,
+  type PlatformStoreModule,
+  type PlatformStoreRecord,
   type PlatformStoreSummary,
   type PlatformStoresDetailInput,
   type PlatformStoresGetInput,

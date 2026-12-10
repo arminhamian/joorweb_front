@@ -25,7 +25,8 @@ Source file: `packages/shared-ui/src/components/page-header/PageHeader.tsx`.
 
 | Prop | Type | Required | Default | Behavior |
 | --- | --- | --- | --- | --- |
-| `title` | `ReactNode` | Required | none | Passed into the render. |
+| `title` | `ReactNode` | Required | none | Heading content. |
+| `subtitle` | `ReactNode` | Optional | undefined | Renders after the heading. It is not inside the heading. |
 | `level` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | Optional | 1 | Proposed: a page title is level 1 unless the caller passes another level. |
 | `actions` | `ReactNode` | Optional | undefined | Caller content rendered in this component. |
 | `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
@@ -36,10 +37,13 @@ Source file: `packages/shared-ui/src/components/page-header/PageHeader.tsx`.
 ```ts
 export type PageHeaderClassNames = {
   title?: string
+  subtitle?: string
   actions?: string
 }
 export interface PageHeaderProps {
   title: ReactNode
+  /** Sits after the heading. It is not part of the heading. */
+  subtitle?: ReactNode
   /** Proposed: a page title is level 1 unless the caller passes another level. */
   level?: 1 | 2 | 3 | 4 | 5 | 6
   actions?: ReactNode
@@ -90,7 +94,7 @@ Stable classes: `jw-page-header`.
 
 `className` is optional.
 
-`classNames` keys: PageHeaderClassNames.
+`classNames` keys: `title`, `subtitle`, `actions`.
 
 This component sets no `data-*` attribute.
 

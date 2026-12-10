@@ -28,7 +28,9 @@ Source file: `packages/shared-ui/src/components/search-field/SearchField.tsx`.
 | `value` | `string` | Required | none | Passed into the render. |
 | `onChange` | `(value: string) => void` | Required | none | See Events. |
 | `onSearch` | `(value: string) => void` | Optional | undefined | See Events. |
-| `label` | `string` | Required | none | Passed into the render. |
+| `label` | `string` | Required | none | Accessible name of the field. |
+| `placeholder` | `string` | Optional | undefined | Shown in the field. It is not the accessible name. |
+| `id` | `string` | Optional | undefined | Connects another label. The field name stays `label`. |
 | `results` | `ReactNode` | Optional | undefined | Caller content rendered in this component. |
 | `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
 | `classNames` | `SearchFieldClassNames` | Optional | undefined | Page classes for the named parts. It does not change behavior. |
@@ -45,6 +47,10 @@ export interface SearchFieldProps {
   onChange: (value: string) => void
   onSearch?: (value: string) => void
   label: string
+  /** Shown in the field. It is not the accessible name. */
+  placeholder?: string
+  /** Connects another label. The field name stays `label`. */
+  id?: string
   results?: ReactNode
   className?: string
   classNames?: SearchFieldClassNames

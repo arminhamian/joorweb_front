@@ -1,5 +1,7 @@
 # Unified Login
 
+**Document status: Needs Review.** This label is not an approval.
+
 This is the page record for Unified Login. It is one page. Platform Admin Login and Store Admin Login are two contexts of that page. They are one implementation.
 
 The product decision in this file is the automatic context rule and the two definite examples below. The context configuration contract is **Proposed**. Fields whose final value is unset are **Open**. This file does not mark those fields Approved. It does not add a semantic token, and it does not change catalog status in [components.md](../design-system/components.md).
@@ -91,7 +93,7 @@ A missing row, an ambiguous row, a dev host, and a failed registry read all stop
 
 ## Phase 1 resolver
 
-Phase 1 is in the code. It resolves context and gates submit. The auth URL is unchanged. `session.ts` still stores `joorweb-panel-auth`. A stored token does not open another view.
+Phase 1 is in the code. It resolves context and gates submit. The auth URL is unchanged. **Needs Review.** The panel session key is `joorweb.panel.session.v1` in `localStorage`. A valid value restores the panel. When the panel router is mounted, that panel is `/dashboard`, as section F records. This sentence does not approve the document.
 
 `resolveLoginContext` reads one address and one registry. `PanelLogin` calls it and treats only `status === 'success'` as a valid context. Any other status does not mount the form. `submitPanelLogin` returns before `fetch` unless `domainForLogin` returns a domain. That is the gate.
 
@@ -138,7 +140,7 @@ Shared components receive strings, field state, and handlers. They do not receiv
 
 ## D. Authentication flow
 
-Target flow. The resolver, the one existing POST, and the session write are in the code. The post-login panel route is not. `platformPanelRoute()` returns `null`.
+Target flow. The resolver, the one existing POST, and the panel session write are in the code. `platformPanelRoute()` still returns `null`. A valid `localStorage` session restores the panel inside `PanelLogin`. That is not a route of `apps/admin`. The session fact is [../api/token-and-session-lifecycle.md](../api/token-and-session-lifecycle.md). **Needs Review.**
 
 ```text
 request address
@@ -190,13 +192,15 @@ success context
             -> a Persian message that does not include the password or token
             -> loading ends
             -> no storage write
-         -> valid 200
-            -> the token is not stored and is not returned to the form
-            -> the form says the API accepted the login and the panel session
-               is not established
+         -> valid 200 and a selected area
+            -> the password is not stored
+            -> localStorage key joorweb.panel.session.v1 stores token,
+               token_type, expires_at, username, user, and the selected area
+            -> the token is not placed in the URL or in the form text
+            -> a valid session restores the panel after refresh
             -> loading ends
-            -> platformPanelRoute() is null, so the view stays on the login
-               and the marketing landing is not shown
+            -> platformPanelRoute() stays null
+            -> the marketing landing is not shown
 ```
 
 `src/panel-login/loginDomain.ts` still exports `loginDomain` as `''`. That string is not the request domain. The body `domain` is the hostname of the open page. `https://panel.joorweb.com/` sends `panel.joorweb.com`. `http://localhost:5173/login` sends `localhost`. A store page sends that page's hostname, not a path or query.
@@ -222,7 +226,7 @@ These are the requirements this product decision states for the page.
 
 [frontend-rules.md](../frontend-rules.md) section 10 already applies. This file does not add an authentication mechanism and does not approve one. Frontend permissions remain display. Backend authorization remains the security boundary. Secrets stay out of frontend code. User input is validated. API data is untrusted.
 
-The login form does not write a token to `sessionStorage` or `localStorage`. `session.ts` is not called by login. A successful API response is not a durable panel session. BFF and cookies are not implemented. The session boundary stays open in [../api/authentication-security.md](../api/authentication-security.md).
+**Needs Review.** A successful login writes the panel session to `localStorage` key `joorweb.panel.session.v1`. It does not write `sessionStorage`. The password is not stored. An expired or invalid value is cleared. HTTP 401 clears that session. BFF and cookies are not this session. The record is [../api/token-and-session-lifecycle.md](../api/token-and-session-lifecycle.md).
 
 ## F. Routing and URL resolution
 
@@ -243,7 +247,9 @@ The query string may carry data the page already understands for other reasons. 
 
 Phase 2 is the route. `success` renders `PanelLogin`. `unknown` keeps the landing. `invalid` and `ambiguous` render `LoginUnavailable` with the message for that reason and do not mount the form. That page sets the document title to `ورود | نشانی نامعتبر`, paints its own light background, and contains no form. It does not become Platform Admin. `openLogin` reads the route again after navigation, so a click cannot force the form onto an invalid address. A token does not call `goToLanding`. `platformPanelRoute()` is `null`: `apps/admin` is a separate Vite app whose shell path is `/` on port 5174, and that path is not a route of this login app. Query-string redirects are not followed.
 
-The landing header still links to `/login`. On the development host that path is the login page. On `panel.joorweb.com` that path is the unavailable view. The valid Platform Admin page on that host is `/`.
+The landing header still links to `/login`. On the development host that path is the login page. On `panel.joorweb.com` that path is the unavailable view. The valid Platform Admin login page on that host is `/`.
+
+**Needs Review.** After a successful platform login the panel is one SPA shell. The browser goes to `/dashboard`. The stores list is `/dashboard/stores`. A store is `/dashboard/stores/:storeId`, and the id stays a string. Back and forward are the browser history. Refresh of an internal path opens that page. The sidebar stays mounted. A forbidden path uses the current permission resolution and does not open the page. Later panel pages get their own route. This paragraph does not change the login-context match above and it does not approve the document.
 
 `localhost` and `127.0.0.1` never match a production row. The current dev server is port `5173` on the root Vite app. Port `3100` is the Company Website app and is not this page.
 
@@ -346,7 +352,7 @@ Left open on purpose. This file does not guess them.
 
 `loginDomain` remains the empty string and is not read by `submitPanelLogin`. A permitted page sends its own hostname as `domain`. The production registry still has no store row, so an unregistered store host does not submit and does not receive another host.
 
-Sign-in can reach the existing POST when the context resolves. There is still no Platform Admin page to open after the token. `apps/admin` does not supply that route to this app.
+Sign-in can reach the existing POST when the context resolves. A valid stored session opens the panel inside this app. `platformPanelRoute()` is still `null`, and `apps/admin` still does not supply that route. **Needs Review.**
 
 ## Suggested implementation order
 
@@ -355,5 +361,5 @@ Sign-in can reach the existing POST when the context resolves. There is still no
 1. Registry, resolver, dev-host exclusion, and the submit and session gate. Phase 1 does this. Store Admin is still absent from the registry.
 2. Settle store-domain registration and the Store Admin path pattern before a real store row is entered.
 3. The platform domain now comes from the resolved context. `loginDomain` is not that domain. Store registration is still open, and no store row was added.
-4. The current POST and the session write are connected for that one body. The panel destination is still missing, so success stays on the login view. Do not send the person to the marketing landing.
+4. The current POST and the `localStorage` session write are connected for that one body. Success with a valid session shows the panel in this app. Do not send the person to the marketing landing. **Needs Review.**
 5. The username is Text Input, the password is Password Input with `visibilityToggle` on, each label is Form Field, and submit is Button `weight="primary"` with `loading`. Spinner is composed beside that label. The form-level span stays outside Validation Message. Do not use Switch as a password control. Do not add a branding component to unify the current look.

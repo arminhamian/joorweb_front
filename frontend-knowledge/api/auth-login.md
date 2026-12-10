@@ -1,5 +1,7 @@
 # قرارداد Login
 
+**وضعیت سند: Needs Review.** این برچسب تصویب نیست. جمله‌های نشست پایین با واقعیت `localStorage` هم‌خوان شده‌اند. schemaٔ همین operation از روی spec قبلی است و در این تغییر دوباره گرفته نشده است.
+
 این سند قرارداد `authLogin` است. منبع، GET روی `https://api.joorweb.ir/openapi.json` در ۲۰۲۶-۱۲-۰۲ ساعت ۱۹:۱۳:۴۲ به وقت آسیا/تهران (UTC+03:30) است. همان اجرا صفحهٔ `https://api.joorweb.ir/docs` را هم با GET خواند. آن صفحه پوستهٔ Swagger است و به `/openapi.json` پیوند می‌دهد؛ متن قرارداد در خود صفحه نیست.
 
 نسخهٔ OpenAPI برابر `3.1.1` و `info.version` برابر `1.29.0-phase1-order-state-cod-module-catalog-a1` است. هر دو با [api-catalog.md](api-catalog.md) یکی بودند. اگر spec بعدی فرق کند، spec بر این سند مقدم است.
@@ -59,7 +61,7 @@ nullable، enum، و pattern برای این سه فیلد در schema نیست.
 
 شیء با `additionalProperties: false`. فقط `data` required است. **Confirmed.**
 
-`data` شیء با `additionalProperties: false` و فیلدهای required برابر `token`، `token_type`، `session`، `areas`. **Confirmed.**
+`data` شیء با `additionalProperties: false` و فیلدهای required برابر `token`، `token_type`، `session`، `areas`، `user`. **Confirmed.** `user` در spec گرفته‌شده در ۲۰۲۶-۱۲-۰۷ هست و در رونوشت ۲۰۲۶-۱۲-۰۶ نبود.
 
 | فیلد | قرارداد | برچسب |
 |---|---|---|
@@ -67,8 +69,9 @@ nullable، enum، و pattern برای این سه فیلد در schema نیست.
 | `token_type` | `string` و ثابت `Bearer` | Confirmed |
 | `session` | `Session` | Confirmed |
 | `areas` | آرایهٔ `Area`. `minItems` ندارد | Confirmed |
+| `user` | شیء required با `additionalProperties: false`. required: `first_name`، `last_name`، `display_name`. هر سه `string` یا `null` | Confirmed |
 
-**Implemented.** `parseLoginResponse` همین شکل را می‌خواهد. فیلد اضافه، الگوی نادرست توکن، یا `token_type` غیر از `Bearer` خطای `response-parsing` است. مقدار توکن یا رمز در پیام خطا کپی نمی‌شود. نتیجهٔ موفق به UI برنمی‌گردد و جایی ذخیره نمی‌شود.
+**Needs Review.** `parseLoginResponse` همین شکل را می‌خواهد. فیلد اضافه، الگوی نادرست توکن، یا `token_type` غیر از `Bearer` خطای `response-parsing` است. مقدار توکن یا رمز در پیام خطا کپی نمی‌شود. توکن پاسخ در وضعیت UI فرم تکرار نمی‌شود. ذخیرهٔ نشست پنل جدا است و در [token-and-session-lifecycle.md](token-and-session-lifecycle.md) است: کلید `joorweb.panel.session.v1` در `localStorage`. رمز در آن کلید نیست.
 
 ### Session
 
@@ -90,7 +93,7 @@ nullable، enum، و pattern برای این سه فیلد در schema نیست.
 
 کلمهٔ `refresh` در این schema نیست. **Not documented.** تمدید **Pending Backend** می‌ماند، همان‌طور که [token-and-session-lifecycle.md](token-and-session-lifecycle.md) گفته است.
 
-**Implemented.** صفحه از `expires_at` نشست نمی‌سازد و ۱۴ روز را در مرورگر حساب نمی‌کند.
+**Needs Review.** صفحه ۱۴ روز را خودش حساب نمی‌کند. `expires_at` پاسخ در نشست پنل ذخیره می‌شود. نشست منقضی پاک می‌شود. جزئیات در [token-and-session-lifecycle.md](token-and-session-lifecycle.md) است.
 
 ### Area
 
@@ -167,7 +170,7 @@ required: `hostname`، `path_prefix`، `is_canonical`، `url`. `additionalProper
 
 **Implemented.** فرم همان ظاهر را دارد. دکمهٔ نمایش رمز و ارسال با Enter مانده‌اند. ارسال دوباره تا پایان درخواست اول مسدود است. دکمه در حالت loading غیرفعال نمی‌شود و spinner نشان می‌دهد. پیام اعتبارسنجی خالی‌بودن فیلد، خطای HTTP، شبکه، و timeout فارسی است.
 
-**Implemented.** پاسخ ۲۰۰ معتبر نشست پایدار نیست. UI توکن را به `localStorage`، `sessionStorage`، Zustand، URL، یا لاگ نمی‌دهد. Bearer خودکار روی این درخواست نیست. کوکی ساخته نمی‌شود. مسیر محافظت‌شده و ورود به پنل ساخته نشده است. `platformPanelRoute()` برابر `null` می‌ماند. صفحه جملهٔ «اطلاعات ورود پذیرفته شد، اما نشست پنل هنوز برقرار نمی‌شود» را نشان می‌دهد و روی فرم ورود می‌ماند.
+**Needs Review.** پاسخ ۲۰۰ معتبر، وقتی ناحیهٔ انتخاب‌شده هم معتبر باشد، نشست پنل را در `localStorage` کلید `joorweb.panel.session.v1` می‌سازد. مقدار، `token`، `token_type`، `expires_at`، `username`، `user`، و ناحیهٔ انتخاب‌شده است. رمز ذخیره نمی‌شود. نشست معتبر بعد از تازه‌سازی پنل را برمی‌گرداند. Bearer روی خود درخواست Login نیست. کوکی ساخته نمی‌شود. `platformPanelRoute()` همچنان `null` است؛ بازگشت نشست داخل `PanelLogin` است، نه یک مسیر جدا در `apps/admin`. پاسخ ۴۰۱ نشست ذخیره‌شده را پاک می‌کند.
 
 ## امنیت و موردهای باز
 
@@ -177,4 +180,4 @@ required: `hostname`، `path_prefix`، `is_canonical`، `url`. `additionalProper
 
 **Pending Backend.** این‌که زمان `expires_at` همیشه دقیقاً چهارده شبانه‌روز بعد از صدور باشد، فقط شرح فیلد است. کلاینت آن را دوباره محاسبه نمی‌کند و با کوکی هم‌خوانش نمی‌کند.
 
-**Implemented.** توکن پاسخ فقط تا پایان همان فراخوانی داخل نتیجهٔ کلاینت است و به لایهٔ UI کپی نمی‌شود. این نگهداریِ لحظه‌ای در حافظهٔ همان Promise ذخیرهٔ نشست نیست.
+**Needs Review.** نتیجهٔ `authLogin` توکن را به متن فرم یا URL کپی نمی‌کند. ذخیرهٔ پایدار همان کلید نشست است، نه نگهداری لحظه‌ای داخل Promise.

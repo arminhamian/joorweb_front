@@ -295,9 +295,11 @@ test('store create continues only after HTTP 201 and keeps the id a string', asy
     const text = browser.document.body.textContent ?? ''
     assert.match(text, /فروشگاه آزمایشی/)
     assert.match(text, /open/)
+    assert.match(text, /اطلاعات موجود نیست/)
     assert.equal(text.includes('مالک:'), false)
-    assert.equal(text.includes('شهر'), false)
-    assert.equal(text.includes('تلفن'), false)
+    assert.equal(text.includes('تهران'), false)
+    assert.equal(text.includes('۰۲۱'), false)
+    assert.equal(text.includes('سازمانی'), false)
     const detail = calls.find((call) => call.pathname === '/api/v1/platform/stores/get' && call.body.includes('target_store_id'))
     assert.equal(detail?.body, '{"target_store_id":"55","store_type_code":"STORE_SHOP"}')
   } finally {

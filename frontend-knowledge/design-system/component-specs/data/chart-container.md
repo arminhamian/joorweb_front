@@ -28,6 +28,7 @@ Source file: `packages/shared-ui/src/components/chart-container/ChartContainer.t
 | `label` | `string` | Required | none | Passed into the render. |
 | `series` | `readonly ChartSeries[]` | Required | none | Passed into the render. |
 | `children` | `ReactNode` | Optional | undefined | Caller content rendered in this component. |
+| `table` | `ReactNode` | Optional | undefined | Replaces the Series, X, and Y table. Omitted keeps that table. |
 | `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
 | `classNames` | `ChartContainerClassNames` | Optional | undefined | Page classes for the named parts. It does not change behavior. |
 
@@ -51,6 +52,8 @@ export interface ChartContainerProps {
   label: string
   series: readonly ChartSeries[]
   children?: ReactNode
+  /** Replaces the Series, X, and Y table. Omitted keeps that table. */
+  table?: ReactNode
   className?: string
   classNames?: ChartContainerClassNames
 }

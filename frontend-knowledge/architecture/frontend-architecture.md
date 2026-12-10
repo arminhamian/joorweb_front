@@ -1,5 +1,9 @@
 # Frontend Architecture
 
+**Document status: Needs Review.** This label is not an approval. Section 2.7 records the class and session decisions. The rest of this file was not re-approved.
+
+**Working tree, 9 Dec 2026.** The sentence below that says nothing in this file is installed is the original decision record. The checkout now contains applications and packages, and they do not match this file one-for-one. The observed layout and the mismatches are in [project-structure.md](project-structure.md) section 13 and [../../docs/agent-guide.md](../../docs/agent-guide.md). This note does not re-approve the target and does not move the live panel into `apps/admin`.
+
 `frontend-rules.md` does not name a 24-section outline for this file. That document has 25 numbered sections plus a final enforcement rule. Those sections stay in `frontend-rules.md` and are not copied here.
 
 This file uses the outline that section 25.2 actually requires for an architecture decision:
@@ -129,9 +133,13 @@ The exact directory tree and package responsibilities are specified in `architec
 
 **Established.** API calls go through one centralized client. Components do not scatter their own HTTP calls. The client is responsible for base URL, authentication headers, errors, request configuration, response normalization, timeout, and interceptors where they are needed.
 
+**Needs Review.** Resource access is one class per resource and one method per endpoint. `StoresApi.get` is the method for `POST /api/v1/platform/stores/get`. `ModulesApi.get` is the method for `POST /api/v1/modules/get`. A page calls only that method. A page does not call `executeApi`, `defineApiMethod`, or another low-level function. The class uses the central client. Auth, Bearer, errors, and transport stay in the client. Request and response types match the backend contract. One API has one responsibility. Parallel classes and duplicated request logic are not added. The full statement is [../api/architecture.md](../api/architecture.md). This paragraph does not mark that decision Approved, and it does not create the classes.
+
+**Needs Review.** A successful login token does create the panel session. The session is `localStorage` key `joorweb.panel.session.v1` and holds `token`, `token_type`, `expires_at`, `username`, `user`, and the selected area. The password is not stored. A valid session restores after refresh. An expired or invalid session is cleared. HTTP 401 clears the session. The field statement lives in [../api/token-and-session-lifecycle.md](../api/token-and-session-lifecycle.md). This file does not approve a second storage mechanism.
+
 **Established.** The interface handles loading, success, empty data, validation errors, authentication errors, permission errors, network errors, and server errors. A successful result is shown only after confirmation. Mock data is allowed for development and tests, is kept out of production behavior, and is never shown as real business data.
 
-**Open.** The API contracts, base URL, authentication scheme, and error body. No contract is approved in this file. Frontend permissions affect only what the user sees. They are not the security boundary.
+**Needs Review.** The two operation contracts are recorded from OpenAPI `1.29.0` in [../api/platform-stores-get.md](../api/platform-stores-get.md) and [../api/module-catalog-get.md](../api/module-catalog-get.md). They are not approved in this file. Frontend permissions affect only what the user sees. They are not the security boundary. Page records use [../applications/page-documentation-template.md](../applications/page-documentation-template.md). The eleven panel page records are not written yet.
 
 ### 2.8 Builder and storefront
 

@@ -21,3 +21,20 @@
 **اندازه:** از یک مغازهٔ کوچک تا فروشگاه بزرگ و مرکز تولیدی، مطابق استانداردهای حسابداری و انبارداری. نماینده‌ها می‌توانند کل سیستم را با برند خودشان بفروشند.
 
 **خلاصه:** «کل کسب‌وکارت روی یه سیستم. فقط بگو چی می‌خوای.»
+
+## وضعیت این مخزن
+
+**وضعیت این بخش: Needs Review.** تصویب نیست.
+
+متن بالا شرح محصول است. درخت فرانت‌اند همین مخزن، همهٔ آن قابلیت‌ها را پیاده نکرده است. پنل زنده‌ای که ۸ دسامبر ۲۰۲۶ منتشر شد اپ Vite ریشه است، نه `apps/admin` و نه کامیت `master` به‌تنهایی.
+
+| سطح | کجاست |
+|---|---|
+| ورود نمایندهٔ تازه | [README.md](../README.md) |
+| کار روزمره | [development-guide.md](development-guide.md) |
+| حدهای عامل | [agent-guide.md](agent-guide.md) |
+| وضعیت قابلیت‌ها | [implementation-status.md](implementation-status.md) |
+| انتشار | [deployment.md](deployment.md) |
+| معماری هدف و اختلاف درخت | [../frontend-knowledge/architecture/frontend-architecture.md](../frontend-knowledge/architecture/frontend-architecture.md) |
+
+صفحهٔ فروشگاه، ماژول، و داشبورد در `frontend-knowledge/applications/pages/` است. قرارداد HTTP در `frontend-knowledge/api/` است و Needs Review می‌ماند. چیزی که آنجا یا در OpenAPI نیست ساخته نمی‌شود و موفقیت فرضی نشان داده نمی‌شود.

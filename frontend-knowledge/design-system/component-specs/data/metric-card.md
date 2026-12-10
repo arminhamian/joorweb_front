@@ -27,6 +27,7 @@ Source file: `packages/shared-ui/src/components/metric-card/MetricCard.tsx`.
 | --- | --- | --- | --- | --- |
 | `label` | `string` | Required | none | Passed into the render. |
 | `value` | `string` | Required | none | Passed into the render. |
+| `icon` | `ReactNode` | Optional | undefined | Rendered before the heading and hidden from the name. |
 | `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
 | `classNames` | `MetricCardClassNames` | Optional | undefined | Page classes for the named parts. It does not change behavior. |
 
@@ -34,12 +35,15 @@ Source file: `packages/shared-ui/src/components/metric-card/MetricCard.tsx`.
 
 ```ts
 export type MetricCardClassNames = {
+  icon?: string
   label?: string
   value?: string
 }
 export interface MetricCardProps {
   label: string
   value: string
+  /** Hidden from the name. The label stays the heading. */
+  icon?: ReactNode
   className?: string
   classNames?: MetricCardClassNames
 }

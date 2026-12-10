@@ -1,3 +1,4 @@
+import { panelAreaDomain } from '../platform-panel/selectLoginArea.ts'
 import type { DevelopmentLoginSetting } from './developmentLoginSetting.ts'
 import {
   productionLoginContexts,
@@ -59,6 +60,17 @@ function isDevelopmentHost(hostname: string): boolean {
   return developmentHosts.has(hostname)
 }
 
+function developmentHostMatches(addressHost: string, settingHost: string): boolean {
+  const expected = normalizeHostname(settingHost)
+  if (addressHost === expected) return true
+  return (
+    panelAreaDomain(addressHost) === platformHost &&
+    panelAreaDomain(expected) === platformHost &&
+    addressHost !== platformHost &&
+    expected !== platformHost
+  )
+}
+
 function readAddress(input: string | URL | LoginContextAddress): NormalizedAddress {
   if (typeof input === 'string') {
     const url = new URL(input)
@@ -105,7 +117,7 @@ function authDomainFor(
   if (areaCode === 'platform_panel') {
     if (!platformRow(registry)) return null
     if (hostname === platformHost) return platformHost
-    if (developmentMatched && hostname === 'localhost') return platformHost
+    if (developmentMatched && panelAreaDomain(hostname) === platformHost) return platformHost
     return null
   }
   if (developmentMatched || isDevelopmentHost(hostname) || hostname === platformHost || hostname === '') {
@@ -150,7 +162,7 @@ export function resolveLoginContext(
 
   if (
     options.development &&
-    address.hostname === normalizeHostname(options.development.hostname) &&
+    developmentHostMatches(address.hostname, options.development.hostname) &&
     address.port === options.development.port &&
     address.pathname === normalizePathname(options.development.pathname)
   ) {
@@ -195,7 +207,9 @@ export function domainForLogin(
   registry: readonly LoginContextRow[] = productionLoginContexts,
 ): string | null {
   if (context.status !== 'success' || context.areaCode == null) return null
-  const developmentMatched = context.hostname === 'localhost' && context.areaCode === 'platform_panel'
+  const host = normalizeHostname(context.hostname)
+  const developmentMatched =
+    context.areaCode === 'platform_panel' && panelAreaDomain(host) === platformHost && host !== platformHost
   const domain = authDomainFor(
     context.areaCode,
     context.hostname,

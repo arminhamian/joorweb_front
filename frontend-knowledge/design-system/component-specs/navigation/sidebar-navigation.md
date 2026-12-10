@@ -46,15 +46,28 @@ export interface SidebarNavigationProps {
   classNames?: SidebarNavigationClassNames
 }
 export interface NavigationMenuItem {
-  href: string
+  /** A real destination. Absent or blank does not become a link. */
+  href?: string
   label: string
   current?: boolean
   disabled?: boolean
   onClick?: () => void
+  /** Nested entries. They stay visible. This item does not open or close them. */
+  items?: readonly NavigationMenuItem[]
+  /** Page CSS for this entry's control. It does not change behavior. */
+  className?: string
+  /** Optional graphic beside the title. The page supplies it and its look. */
+  icon?: ReactNode
+  /** Optional supplementary mark. The page supplies it and its look. */
+  badge?: ReactNode
+  /** Supplementary tip. It is not the accessible name and it does not create a destination. */
+  tooltip?: string
 }
 ```
 
 Importable from `@joorweb/shared-ui`: `SidebarNavigationProps`, `NavigationMenuItem`.
+
+`items` are `NavigationMenuItem` entries. `href` is optional there. This region does not invent a destination for an entry that has none. See `component-specs/navigation/navigation-menu.md`.
 
 Declared on the component module and not re-exported by the package entry: `SidebarNavigationClassNames`. Pass these shapes inline. Do not import the type name from `@joorweb/shared-ui`.
 

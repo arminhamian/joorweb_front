@@ -31,6 +31,7 @@ Source file: `packages/shared-ui/src/components/currency-input/CurrencyInput.tsx
 | `label` | `string` | Required | none | Passed into the render. |
 | `format` | `(amount: string, currency: string) => string` | Optional | (next) => next | Passed into the render. |
 | `parse` | `(text: string, currency: string) => string` | Optional | (text) => text | Passed into the render. |
+| `showCode` | `boolean` | Optional | true | When false, the currency text is not rendered. `data-currency` stays. |
 | `disabled` | `boolean` | Optional | false | Sets the native disabled state when this control uses one. |
 | `id` | `string` | Optional | undefined | Passed into the render. |
 | `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
@@ -50,6 +51,8 @@ export interface CurrencyInputProps {
   label: string
   format?: (amount: string, currency: string) => string
   parse?: (text: string, currency: string) => string
+  /** Shows the currency text. Omitted still shows it. */
+  showCode?: boolean
   disabled?: boolean
   id?: string
   className?: string

@@ -103,6 +103,11 @@ function loginPayload() {
           ],
         },
       ],
+      user: {
+        first_name: null,
+        last_name: null,
+        display_name: null,
+      },
     },
   }
 }
@@ -125,6 +130,7 @@ async function mount(timeoutMs?: number) {
         context: platform,
         allowSubmit: true,
         timeoutMs,
+        onAccepted: () => {},
       }),
     )
   })
@@ -361,7 +367,7 @@ test('a parse error and a successful token both end loading', async () => {
   })
   await settleView()
   assert.equal(browser.document.querySelector('[role="alert"]'), null)
-  assert.equal(browser.document.querySelector('[role="status"]')?.textContent, panelCopy.acceptedWithoutSession)
+  assert.equal(browser.document.body.textContent?.includes(panelCopy.acceptedWithoutSession), false)
   assert.equal(readPanelSession(), null)
   assert.equal(browser.localStorage.getItem('joorweb-panel-auth'), null)
   assert.equal(browser.location.pathname, '/login')

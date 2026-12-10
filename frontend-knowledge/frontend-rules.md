@@ -29,6 +29,8 @@ All frontend development must follow these principles:
 
 **Core Principle: Build once, reuse everywhere.**
 
+**Working tree, 9 Dec 2026. Needs Review. Not an approval change.** Section 2.2 names Tailwind, shadcn/ui, Zustand, React Hook Form, and Zod as Established. Those packages are not in the manifests of this checkout. Vitest is Proposed there and is not installed. Tests that exist use `node:test`. The live panel is the root Vite app, not `apps/admin`. Puck is not installed. Do not install the missing packages to make this file true. The checkout record is [../docs/agent-guide.md](../docs/agent-guide.md).
+
 ---
 
 # 2. Technology Standards
