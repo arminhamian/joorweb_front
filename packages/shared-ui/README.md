@@ -38,15 +38,11 @@ Each component folder has the component, its CSS, and an `index.ts`. The compone
 
 ## Exports
 
-Import from `@joorweb/shared-ui`:
+The bullet list that used to sit here was shorter than the package. The public exports are `src/components/index.ts`, re-exported by `src/index.ts`, plus `semanticTokens` from `@joorweb/design-tokens`.
 
-- `Avatar`, `Badge`, `Button`, `Checkbox`, `Combobox`, `Icon`, `IconButton`, `Label`
-- `NavigationMenu`, `ProgressIndicator`, `Radio`, `SectionHeader`, `Select`, `Separator`
-- `Skeleton`, `Spinner`, `Switch`, `Tabs`, `Textarea`, `TextInput`, `Tooltip`
-- The matching prop types
-- `semanticTokens` re-exported from `@joorweb/design-tokens`
+`Icon` is the OD-1 wrapper. It is not a catalog row and it has no component-spec file. The working-tree inventory, including which apps import which component, is [../../frontend-knowledge/design-system/components.md](../../frontend-knowledge/design-system/components.md) section 26. Spec status there stays Needs Review. Do not treat an export as an approved visual API.
 
-`Icon` is the OD-1 wrapper. It is not a catalog row. `Spinner` exists so Icon Button does not draw its own progress mark. Separator, Avatar, Skeleton, and Tooltip stay Open. The other rows stay Proposed.
+`Spinner` exists so Icon Button does not draw its own progress mark. Older sentences in this readme that say only a short list of components has code are outdated. Section 26 of the design-system file is the inventory. It does not change Open or Proposed labels into Approved.
 
 ## Usage
 
@@ -108,13 +104,13 @@ Still unset: action colors, text and border colors, sizes, radius, and the share
 
 ## Accessibility
 
-- Button's accessible name is its content. A loading button sets `aria-busy` and ignores activation. It does not become disabled, and loading is not success. `type` defaults to `button`. `submit` and `reset` are explicit. Disabled uses the native disabled state. The element is a button and has no `href`.
-- Icon Button requires `accessibleName` as `aria-label`. It has no tooltip prop and no title prop. Optional `aria-describedby` lets `Tooltip` describe the button and does not replace that name. The icon name is `aria-hidden`. Optional `children` are the graphic the caller draws. This package does not choose a glyph library. Loading replaces the graphic with `Spinner`.
+- Button's accessible name is its content. Optional `onClick` does not call `preventDefault`, so `submit` and `reset` keep the native action while the button is not loading. A loading button sets `aria-busy`, stays enabled, and ignores click, Enter, Space, submit, and reset. Disabled uses the native disabled state. The element is a button and has no `href`.
+- Icon Button requires `accessibleName` as `aria-label`. Optional `title` and `tooltip` do not replace that name. `tooltip` uses Tooltip and adds `aria-describedby`. Optional `aria-describedby` does not replace the name. The icon name is `aria-hidden`. Optional `children` are the graphic the caller draws. This package does not choose a glyph library. Loading replaces the graphic with `Spinner`.
 - Text Input requires a `label` rendered with `Label` and tied with `htmlFor`. Optional `id` is that same connection for another label. Optional `type` is `text` or `tel`. `tel` does not validate a number. Textarea uses the same help, validation, operation, disabled, read-only, and loading split on a `textarea`. Optional help, validation text, and operation text are tied with `aria-describedby`. Only `validationMessage` sets `aria-invalid`. `disabled` and `readOnly` are separate. `dir="auto"` is set. Loading does not write the value.
 - Switch is `role="switch"` with `aria-checked`. It is not a checkbox. The caller supplies `checked` and `onCheckedChange`. There is no uncontrolled mode. Space and Enter work because it is a button. Loading sets `aria-busy` and does not toggle.
 - Tabs use `tab`, `tablist`, and `tabpanel`. Each tab is a button. Enter and Space select the focused tab. The selected id matches the tab id type. Unselected panels stay hidden, including when reduced motion is on. Arrow-key shortcuts stay unlisted, so they are not implemented.
 - Section Header puts `title` inside the heading for the caller’s level. The title can be composed content. The component does not add a page class.
-- Navigation Menu renders the caller’s links. The current location is the link text plus `aria-current="page"`. Optional `onClick` runs when a link is activated. Optional `open` sets `data-open="true"`.
+- Navigation Menu renders the caller’s entries. An item with `href` is a link and keeps that destination. An item without `href`, or with a blank `href`, is not a link and the component does not invent one. A title with no `onClick` is text, not a button. `onClick` without `href` is a native button. Nested `items` stay visible and do not open or close. Disabled entries are not links or buttons. `label` is a string and is the accessible name. Callers that pass only that string are unchanged. Optional `icon` and `badge` are caller nodes, hidden from the name, and have no default look. Optional `tooltip` uses Tooltip and does not replace the name. The current location is the link or button text plus `aria-current="page"`. Optional `open` sets `data-open="true"`.
 - Progress Indicator is `role="status"` and the caller’s text. It has no percentage.
 - Checkbox is a checkbox. Radio is one option. Select is a native select. Combobox puts its text input before the option buttons.
 - Tooltip text stays in the document and is not the control’s name.

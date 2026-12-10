@@ -2,6 +2,8 @@
 
 **وضعیت سند: Needs Review.** این برچسب تصویب نیست.
 
+**مشاهدهٔ ۹ دسامبر ۲۰۲۶، بدون بازشماری فیلدبه فیلد.** GET فقط‌خواندنی `https://api.joorweb.ir/openapi.json` نسخهٔ `1.30.0-platform-stores-v12` را برگرداند: `openapi` برابر `3.1.1`، ۸۸ path، ۸۸ operation، method همه `POST`. هدر `Date` این GET ضبط نشد. جدول [api-catalog.md](api-catalog.md) هنوز متن ۷ دسامبر و نسخهٔ `1.29.0-phase1-order-state-cod-module-catalog-a1` است و ۸۲ ردیف `POST` دارد، در حالی که یادداشت همان فایل از ۸۷ path می‌گوید و می‌گوید جدول کامل بازشماری نشده است. اختلاف ۵ ردیف بین آن یادداشت و جدول، Unknown است. شش `operationId` در spec ۹ دسامبر در جدول نیستند. شرح در همان فایل است. این پاراگراف هیچ سندی را Approved نمی‌کند.
+
 این پوشه مرجع مرکزی مستندات API داخل `frontend-knowledge` است. نام فایل‌ها با قرارداد همین درخت یکی است: حروف کوچک و خط تیره، مانند `architecture/frontend-architecture.md`. جدول آخر، نام هر سند را با نقش درخواستی‌اش جفت می‌کند.
 
 ## هدف
@@ -71,13 +73,13 @@
 
 ## وضعیت فعلی
 
-لایهٔ مرکزی، فهرست، و قرارداد `authLogin` نوشته شده‌اند. قرارداد `platformStoresGet` و `moduleCatalogGet` از روی GET مورخ ۷ دسامبر ۲۰۲۶ در [platform-stores-get.md](platform-stores-get.md) و [module-catalog-get.md](module-catalog-get.md) است. GET ساعت ۱۹:۰۵ آسیا/تهران همان نسخه را دید و قرارداد `storeCreate`، `moduleGrant`، `moduleRevoke`، و انتخاب کاتالوگ فروشگاه از همان بدنه نوشته شد. همه Needs Review هستند. `StoresApi` و `StoreCatalogSelectionsApi` در کد هستند. کلاس عضویت و `ModulesApi` ساخته نشده‌اند.
+لایهٔ مرکزی، فهرست، و قرارداد `authLogin` نوشته شده‌اند. قرارداد `platformStoresGet` و `moduleCatalogGet` از روی GET مورخ ۷ دسامبر ۲۰۲۶ در [platform-stores-get.md](platform-stores-get.md) و [module-catalog-get.md](module-catalog-get.md) است. GET ساعت ۱۹:۰۵ آسیا/تهران همان نسخه را دید و قرارداد `storeCreate`، `moduleGrant`، `moduleRevoke`، و انتخاب کاتالوگ فروشگاه از همان بدنه نوشته شد. همه Needs Review هستند. `StoresApi`، `StoreCatalogSelectionsApi`، و `ModulesApi` در کد هستند. کلاس عضویت ساخته نشده است. `ModulesApi.add` و `ModulesApi.formOptions` وصل‌اند. متد ویرایش ندارد. قرارداد افزودن در [module-add.md](module-add.md) و گزینه‌های فرم در [module-form-options.md](module-form-options.md) است.
 
 زیرساخت عمومی در `src/api` بستهٔ ریشهٔ Vite پیاده شده است: پیکربندی مرکزی با یک `baseUrl`، متغیر `VITE_API_BASE_URL` و مقدار اولیهٔ `https://api.joorweb.ir`، ساخت URL داخل همان پیشوند، اجرای HTTP، بدنهٔ JSON و `FormData`، پردازش پاسخ با `successStatuses` صریح، خطای نرمال‌شده، و اعتبارسنجی اختیاری پیش از ارسال. این توضیح وضعیت کد است و تصمیم APPROVED تازه‌ای نیست. بستهٔ جداگانهٔ `api-client` ساخته نشده است.
 
 `authLogin` با `auth: "none"` به کلاینت وصل است و Bearer روی همان درخواست نیست. پاسخ موفق Login نشست پنل را در `localStorage` کلید `joorweb.panel.session.v1` می‌سازد. رمز ذخیره نمی‌شود. واقعیت نشست در [token-and-session-lifecycle.md](token-and-session-lifecycle.md) است. BFF و کوکی هنوز **PENDING BACKEND CONFIRMATION** هستند و این کلید را حذف نمی‌کنند.
 
-**verified backend fact.** فایل [api-integration.md](../development/api-integration.md) از قبل وجود دارد و خالی است. این پوشه جای آن فایل را نمی‌گیرد و آن را تغییر نداده است.
+فایل [api-integration.md](../development/api-integration.md) دیگر خالی نیست. فقط به همین پوشه اشاره می‌کند و جای فهرست یا قرارداد را نمی‌گیرد.
 
 ## ترتیب الزامی کارهای بعدی
 
@@ -104,7 +106,28 @@
 | MODULE-GRANT | [module-grant.md](module-grant.md) |
 | MODULE-REVOKE | [module-revoke.md](module-revoke.md) |
 | PLATFORM-STORE-CATALOG-SELECTION | [platform-store-catalog-selection.md](platform-store-catalog-selection.md) |
+| MODULE-ADD | [module-add.md](module-add.md) |
+| MODULE-FORM-OPTIONS | [module-form-options.md](module-form-options.md) |
 | decisions | [decisions/README.md](decisions/README.md) |
+
+## آنچه صفحهٔ این درخت صدا می‌زند
+
+جزئیات فیلد در سند هر operation است و Needs Review می‌ماند. کلاس‌ها در `src/api` هستند.
+
+| operationId | method و path | فراخوان فرانت | صفحه |
+|---|---|---|---|
+| `authLogin` | POST `/api/v1/auth/login` | تابع `authLogin`، نه یک کلاس | ورود پنل |
+| `platformStoresGet` | POST `/api/v1/platform/stores/get` | `StoresApi.get` | فهرست و جزئیات فروشگاه |
+| `storeCreate` | POST `/api/v1/stores` | `StoresApi.create` | دیالوگ ساخت. ادامه فقط بعد از ۲۰۱ |
+| `moduleCatalogGet` | POST `/api/v1/modules/get` | `ModulesApi.get` | ماژول‌ها و فهرست والد در دیالوگ افزودن |
+| `moduleAdd` | POST `/api/v1/modules/add` | `ModulesApi.add` | دیالوگ افزودن |
+| `platformModuleFormOptionsGet` | POST `/api/v1/platform/modules/form-options/get` | `ModulesApi.formOptions` | دیالوگ افزودن |
+
+`StoreCatalogSelectionsApi.get` و `.add` به `platformStoreCatalogSelectionGet` و `platformStoreCatalogSelectionAdd` وصل‌اند. آزمون آن‌ها را صدا می‌زند. صفحه‌ای صدا نمی‌زند.
+
+`moduleCatalogGet` تابع سطح پایین است و `ModulesApi.get` همان را صدا می‌زند. صفحه تابع شل را مستقیم برای فهرست صدا نمی‌زند. این مسیر دوم HTTP نیست.
+
+شکل `authLogin` به‌صورت تابع، با قاعدهٔ «یک کلاس برای هر منبع» یکی نیست. کلاس دومی برای ورود در این ممیزی ساخته نشد.
 
 ## اسناد مرتبط
 

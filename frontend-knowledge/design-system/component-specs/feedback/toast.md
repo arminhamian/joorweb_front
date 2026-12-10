@@ -26,8 +26,8 @@ Source file: `packages/shared-ui/src/components/toast/Toast.tsx`.
 | Prop | Type | Required | Default | Behavior |
 | --- | --- | --- | --- | --- |
 | `children` | `ReactNode` | Required | none | Caller content rendered in this component. |
-| `dismissLabel` | `string` | Required | none | Passed into the render. |
-| `onDismiss` | `() => void` | Required | none | See Events. |
+| `dismissLabel` | `string` | Optional | undefined | With `onDismiss`, shows the dismiss control. Omit both to leave dismissal to the page. |
+| `onDismiss` | `() => void` | Optional | undefined | See Events. A missing label or a missing handler renders no button. |
 | `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
 | `classNames` | `ToastClassNames` | Optional | undefined | Page classes for the named parts. It does not change behavior. |
 
@@ -40,8 +40,9 @@ export type ToastClassNames = {
 }
 export interface ToastProps {
   children: ReactNode
-  dismissLabel: string
-  onDismiss: () => void
+  /** With onDismiss, shows the dismiss control. Omit both to leave dismissal to the page. */
+  dismissLabel?: string
+  onDismiss?: () => void
   className?: string
   classNames?: ToastClassNames
 }
@@ -67,7 +68,7 @@ export function ExampleToast() {
 
 ## Events
 
-`onDismiss: () => void` is required. The component calls it from a DOM handler. It does not call it while rendering.
+`onDismiss` is optional. The dismiss button renders only when `dismissLabel` is a non-empty string and `onDismiss` is set. Callers that pass both keep the button. The component calls `onDismiss` from that button. It does not call it while rendering. Duration stays on the page.
 
 ## States
 

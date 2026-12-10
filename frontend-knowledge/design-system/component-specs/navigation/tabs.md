@@ -39,7 +39,8 @@ Source file: `packages/shared-ui/src/components/tabs/Tabs.tsx`.
 export interface TabItem<Id extends string = string> {
   id: Id
   label: string
-  panel: ReactNode
+  /** Omitted when the page renders that tab’s content outside this component. */
+  panel?: ReactNode
   disabled?: boolean
 }
 export type TabsClassNames = {
@@ -96,7 +97,7 @@ Hover, focus, and pressed are not props of this component.
 
 ## Composition
 
-Each `TabItem` has `panel: ReactNode`. That content renders only for the selected id. There is no general `children` prop.
+`panel` is optional. When it is set, that content renders only for the selected id, inside this component. When it is omitted, this component renders no tab panel for that tab and does not set `aria-controls`. The page can render that tab’s content outside. There is no general `children` prop.
 
 ## Accessibility
 

@@ -1,5 +1,6 @@
 import './PanelLogin.css'
 import { useEffect, useState } from 'react'
+import { useInRouterContext } from 'react-router-dom'
 import type { LoginArea, LoginUser } from '../../api/authLogin'
 import { developmentLoginSetting } from '../../login/developmentLoginSetting'
 import { resolveLoginContext } from '../../login/resolveLoginContext'
@@ -28,6 +29,7 @@ export function PanelLogin() {
   })
   const loginAllowed = loginContext.status === 'success'
   const surface = loginSurface(loginContext.hostname)
+  const routed = useInRouterContext()
   const [entry, setEntry] = useState<PanelEntry | null>(() => {
     enforceStoredPanelSession()
     return entryFromSession()
@@ -45,7 +47,7 @@ export function PanelLogin() {
     }
   }, [entry, surface.documentTitle])
 
-  if (entry) {
+  if (entry && !routed) {
     return (
       <PlatformPanel
         area={entry.area}
@@ -58,6 +60,8 @@ export function PanelLogin() {
       />
     )
   }
+
+  if (entry) return null
 
   return (
     <main className="panel-login">

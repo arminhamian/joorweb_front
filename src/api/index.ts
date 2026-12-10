@@ -39,8 +39,28 @@ export {
   type ModuleCatalogItem,
 } from './moduleCatalogGet.ts'
 export {
+  ModulesApi,
+  parseModuleAdd,
+  parseModuleFormOptions,
+  validateModuleAdd,
+  validateModuleFormOptions,
+  type ModuleAddArea,
+  type ModuleAddCategory,
+  type ModuleAddGrantMode,
+  type ModuleAddInput,
+  type ModuleAddModule,
+  type ModuleAddProduct,
+  type ModuleAddResponse,
+  type ModuleFormOption,
+  type ModuleFormOptionsInput,
+  type ModuleFormOptionsResponse,
+} from './modulesApi.ts'
+export {
   parsePlatformStoresGet,
   validatePlatformStoresGet,
+  type PlatformStoreListItem,
+  type PlatformStoreModule,
+  type PlatformStoreRecord,
   type PlatformStoreSummary,
   type PlatformStoresDetailInput,
   type PlatformStoresGetInput,

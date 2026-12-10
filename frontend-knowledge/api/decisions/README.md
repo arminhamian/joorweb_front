@@ -1,6 +1,17 @@
 # تصمیم‌های API
 
+**وضعیت سند: Needs Review.** این برچسب تصویب نیست. فهرست APPROVED پایین در این تغییر مورد تازه نگرفته است.
+
 این فهرست صاحب وضعیت است. سندهای پوشهٔ [../README.md](../README.md) مورد APPROVED را به PENDING، یا مورد PENDING را به قابلیت موجود بک‌اند، تبدیل نمی‌کنند.
+
+## ثبت‌شده در این بازبینی، بدون برچسب Approved
+
+دو واقعیت در سندهای معماری و نشست نوشته شده‌اند و اینجا تکرار کامل نمی‌شوند:
+
+1. کلاس منبع: یک کلاس برای هر منبع و یک متد برای هر endpoint. صفحه فقط آن متد را صدا می‌زند. شرح در [../architecture.md](../architecture.md).
+2. نشست پنل: `localStorage` کلید `joorweb.panel.session.v1`. شرح در [../token-and-session-lifecycle.md](../token-and-session-lifecycle.md).
+
+جملهٔ قدیمی «توکن نشست پنل نمی‌سازد» دیگر وصف این پنل نیست. کوکی و BFF همچنان در بخش PENDING هستند و این کلید را به قابلیت تأییدشدهٔ بک‌اند تبدیل نمی‌کنند.
 
 برچسب **verified backend fact** فقط مشاهدهٔ spec است. برچسب **approved frontend decision** تصمیم این پوشه است. مورد PENDING قابلیت بک‌اند نیست.
 
@@ -32,3 +43,11 @@
 6. نشانی‌های مخصوص هر محیط. سه نام Development، Staging، و Production جایگاه پیکربندی‌اند. spec برایشان نشانی جدا نداده است.
 
 ۴۳ operation که فیلد `security` ندارند هم در همین وضعیت می‌مانند: غیاب فیلد، عمومی بودن یا الزام `bearerAuth` را ثابت نمی‌کند. فهرستشان در [../api-catalog.md](../api-catalog.md) است.
+
+## مشاهدهٔ کد در ۹ دسامبر ۲۰۲۶
+
+این موردها به فهرست APPROVED اضافه نشده‌اند. Needs Review می‌مانند.
+
+1. درِ سوپرادمین پنل `username === 'super_admin'` است، در `src/platform-panel/superAdmin.ts`. این قاعده `users.id = 1` نیست. شرح operationها اگر user 1 بگویند، با این در یکی نوشته نشده‌اند.
+2. ورود تابع `authLogin` است، نه کلاس. بقیهٔ منبع‌های وصل‌شده کلاس‌اند: `StoresApi`، `ModulesApi`، `StoreCatalogSelectionsApi`.
+3. خروج پنل کلید `joorweb.panel.session.v1` را پاک می‌کند. بند PENDING خروج و ابطال سرور سر جایش است و این مشاهده آن را به قابلیت بک‌اند تبدیل نمی‌کند.

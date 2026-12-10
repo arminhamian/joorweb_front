@@ -84,7 +84,42 @@ function loginPayload(token = loginToken()) {
             },
           ],
         },
+        {
+          area_id: 8,
+          area_code: 'platform_panel',
+          area_name: 'پنل پلتفرم',
+          modules: [],
+          menu_nodes: [],
+          addresses: [
+            {
+              hostname: 'panel.joorweb.com',
+              path_prefix: '/',
+              is_canonical: true,
+              url: 'https://panel.joorweb.com/',
+            },
+          ],
+        },
+        {
+          area_id: 9,
+          area_code: 'store_shop',
+          area_name: 'فروشگاه نمونه',
+          modules: [],
+          menu_nodes: [],
+          addresses: [
+            {
+              hostname: 'shop.example',
+              path_prefix: '/desk',
+              is_canonical: true,
+              url: 'https://shop.example/desk',
+            },
+          ],
+        },
       ],
+      user: {
+        first_name: null,
+        last_name: null,
+        display_name: null,
+      },
     },
   }
 }
@@ -107,7 +142,11 @@ test('platform admin sends panel.joorweb.com and ignores the empty store loginDo
   const { calls, fetchImpl } = recordedFetch(okResponse())
   const outcome = await submitPanelLogin(' ada ', ' secret ', context, { fetchImpl })
   assert.equal(outcome.ok, true)
-  if (outcome.ok) assert.equal(outcome.session, 'not-established')
+  if (outcome.ok) {
+    assert.equal(outcome.session, 'not-established')
+    assert.equal(outcome.area.area_code, 'platform_panel')
+    assert.equal('token' in outcome, false)
+  }
   assert.equal(calls.length, 1)
   assert.equal(calls[0].url, `${documentedBaseUrl}/api/v1/auth/login`)
   assert.equal(calls[0].init.method, 'POST')
@@ -120,15 +159,18 @@ test('platform admin sends panel.joorweb.com and ignores the empty store loginDo
   assert.equal(readPanelSession(), null)
 })
 
-test('the development page sends its own hostname', async () => {
-  const context = resolveLoginContext('http://localhost:5173/login?next=/admin#login', {
+test('the development page sends panel.joorweb.com and leaves the page URL', async () => {
+  const page = new URL('http://localhost:5173/login?next=/admin#login')
+  const context = resolveLoginContext(page, {
     development: developmentLoginSetting,
   })
   assert.equal(context.hostname, 'localhost')
   const { calls, fetchImpl } = recordedFetch(okResponse())
   const outcome = await submitPanelLogin('ada', 'secret', context, { fetchImpl })
   assert.equal(outcome.ok, true)
-  assert.equal(bodyOf(calls[0].init).domain, 'localhost')
+  if (outcome.ok) assert.equal(outcome.area.area_code, 'platform_panel')
+  assert.equal(bodyOf(calls[0].init).domain, 'panel.joorweb.com')
+  assert.equal(page.href, 'http://localhost:5173/login?next=/admin#login')
 })
 
 test('store admin sends the registry hostname and never the platform or empty domain', async () => {
@@ -138,6 +180,7 @@ test('store admin sends the registry hostname and never the platform or empty do
   const { calls, fetchImpl } = recordedFetch(okResponse())
   const outcome = await submitPanelLogin('ada', 'secret', context, { fetchImpl, registry: storeRegistry })
   assert.equal(outcome.ok, true)
+  if (outcome.ok) assert.equal(outcome.area.area_code, 'store_shop')
   assert.equal(bodyOf(calls[0].init).domain, 'shop.example')
   assert.notEqual(bodyOf(calls[0].init).domain, 'panel.joorweb.com')
   assert.notEqual(bodyOf(calls[0].init).domain, '')
@@ -187,6 +230,36 @@ test('unknown, invalid, and ambiguous contexts do not fetch', async () => {
   }
 })
 
+test('login payload domain follows panelAreaDomain and does not rewrite the page', async () => {
+  const shopLogin = [
+    ...productionLoginContexts,
+    { hostname: 'shop.example.com', pathname: '/login', areaCode: 'store_shop' },
+  ]
+  const page = new URL('http://localhost:5173/login')
+  const cases = [
+    { label: 'localhost', page: page.href, domain: 'panel.joorweb.com', development: developmentLoginSetting, registry: productionLoginContexts },
+    { label: '127.0.0.1', page: 'http://127.0.0.1:5173/login', domain: 'panel.joorweb.com', development: developmentLoginSetting, registry: productionLoginContexts },
+    { label: 'panel.joorweb.com', page: 'https://panel.joorweb.com/', domain: 'panel.joorweb.com', registry: productionLoginContexts },
+    { label: 'shop.example.com', page: 'https://shop.example.com/login', domain: 'shop.example.com', registry: shopLogin },
+  ]
+  for (const item of cases) {
+    const context = resolveLoginContext(item.page, {
+      registry: item.registry,
+      development: item.development,
+    })
+    const { calls, fetchImpl } = recordedFetch(okResponse())
+    const outcome = await submitPanelLogin('ada', 'secret', context, {
+      fetchImpl,
+      registry: item.registry,
+    })
+    assert.equal(outcome.ok, true, item.label)
+    assert.equal(calls.length, 1, item.label)
+    assert.equal(bodyOf(calls[0].init).domain, item.domain, item.label)
+    assert.equal(calls[0].url, `${documentedBaseUrl}/api/v1/auth/login`)
+  }
+  assert.equal(page.href, 'http://localhost:5173/login')
+})
+
 test('the login domain is only the open page hostname', async () => {
   const shopLogin = [
     ...productionLoginContexts,
@@ -221,7 +294,13 @@ test('the login domain is only the open page hostname', async () => {
     {
       page: 'http://localhost:5173/login?next=1',
       registry: productionLoginContexts,
-      domain: 'localhost',
+      domain: 'panel.joorweb.com',
+      development: developmentLoginSetting,
+    },
+    {
+      page: 'http://127.0.0.1:5173/login',
+      registry: productionLoginContexts,
+      domain: 'panel.joorweb.com',
       development: developmentLoginSetting,
     },
   ]

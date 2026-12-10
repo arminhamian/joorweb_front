@@ -95,4 +95,10 @@ spec یک example برای بدنه دارد و example برای پاسخ ندا
 }
 ```
 
-کلاس متناظر در تصمیم معماری `ModulesApi.get` است. این فایل آن کلاس را نمی‌سازد. تصمیم در [architecture.md](architecture.md) است.
+کلاس `ModulesApi` متد `get` دارد و همان `POST /api/v1/modules/get` را می‌پوشاند. نوع‌ها همان schemaٔ این سند است. صفحهٔ `/dashboard/modules` این متد را صدا می‌زند. انتقال، احراز، و خطا در کلاینت مرکزی می‌ماند. تصمیم معماری در [architecture.md](architecture.md) است. صفحه در [../applications/pages/modules.md](../applications/pages/modules.md) است. وضعیت هر دو سند Needs Review می‌ماند.
+
+صفحهٔ اول بدون فیلتر بدنهٔ `{}` می‌فرستد. «فعال» فقط `{ "status": "active" }` و «غیرفعال» فقط `{ "status": "inactive" }` است. مقدار `all`، `limit`، `module_id`، و `context_area_code` فرستاده نمی‌شوند. اگر `has_more` درست باشد و `next_after_id` رشتهٔ تازه باشد، همان رشته به‌عنوان `after_id` صفحهٔ بعد را می‌گیرد. `afterId` ذخیره‌شده در پوسته بدنهٔ این get نیست. نمایش جدول جدا است: حداکثر ۱۰ ردیف، شمارهٔ ردیف از ۱ ادامه دارد، و `total_count` بزرگ‌تر صفحهٔ خالی نمی‌سازد. جست‌وجوی نام پارامتری به این بدنه اضافه نمی‌کند. ستون تخصیص فعال روی هر ردیف «-» است چون این پاسخ فیلد تعداد تخصیص ندارد. توضیح از `description` همان قلم است و get تازه‌ای نیست. کوئری با `staleTime` و `gcTime` برابر `Infinity` کش می‌شود. اگر بارگذاری بیش از ۱۵۰ میلی‌ثانیه بماند، اسکلت هشت ستون و ده ردیف می‌آید. خطا جملهٔ «دریافت ماژول‌ها انجام نشد.» است و فهرست خالی «ماژولی نیست» است.
+
+## مرز
+
+این operation فهرست تعریف کاتالوگ است. `moduleGrant`، `moduleGrantEdit`، و `moduleRevoke` عضویت و حق واگذاری‌اند و CRUD این کاتالوگ نیستند. `active_modules` روی فروشگاه نمایش عضویت است و این فهرست نیست. بدنهٔ `moduleAdd` در [module-add.md](module-add.md) و بدنهٔ `platformModuleFormOptionsGet` در [module-form-options.md](module-form-options.md) است. بدنهٔ `moduleEdit` در این سند نیست.

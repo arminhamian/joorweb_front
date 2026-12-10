@@ -34,6 +34,7 @@ const { submitPanelLogin } = await import('../../src/panel-login/login.ts')
 const { clearStoredPanelSession, enforceStoredPanelSession, panelSessionKey, saveStoredPanelSession } = await import('../../src/panel-login/storedSession.ts')
 const { moduleCatalogGet } = await import('../../src/api/moduleCatalogGet.ts')
 const { StoresApi } = await import('../../src/api/storesApi.ts')
+const { parsePlatformStoresGet } = await import('../../src/api/platformStoresGet.ts')
 const { StoreCatalogSelectionsApi } = await import('../../src/api/storeCatalogSelectionsApi.ts')
 
 const token = 'ab'.repeat(32)
@@ -94,13 +95,18 @@ function loginBody(expiresAt: string) {
 function storeItem(name: string) {
   return {
     store_id: '12',
-    name,
-    status: 'active',
     store_type_code: 'shop',
+    name,
+    name_en: null,
+    unique_name: null,
+    owner_name: 'نادر',
+    domain: 'north.example',
+    active_modules: [{ module_code: 'store_create', module_name: 'ساخت فروشگاه' }],
+    created_at: '2026-06-01T08:30:00.000Z',
     parent_store_id: '3',
     parent_store_name: 'جوروب',
     parent_store_type_code: 'org',
-    created_at: '2026-06-01T08:30:00.000Z',
+    status: 'active',
   }
 }
 
@@ -258,7 +264,12 @@ test('logout clears the stored session and returns to login', async () => {
   saveSession()
   const view = await renderLogin()
   try {
-    const logout = [...browser.document.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'خروج')
+    const account = browser.document.querySelector('.pp-who-trigger')
+    assert.ok(account instanceof browser.HTMLButtonElement)
+    await act(async () => {
+      account.click()
+    })
+    const logout = [...browser.document.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'خروج از حساب')
     assert.ok(logout)
     await act(async () => {
       logout.click()
@@ -449,6 +460,346 @@ test('store get, create, and catalog selection use the documented methods', asyn
   assert.equal(rejected.ok, false)
 })
 
+test('platformStoresGet maps the observed list item and still accepts the short detail', () => {
+  const item = {
+    store_id: '2',
+    store_type_code: 'PLATFORM_SHOP',
+    name: 'جوروب',
+    name_en: null,
+    unique_name: null,
+    owner_name: 'نادر',
+    domain: 'joorweb.com',
+    active_modules: [
+      { module_code: 'customer_auth_password', module_name: 'ورود و ثبت‌نام مشتری با رمز عبور' },
+      { module_code: 'customer_auth_sms', module_name: 'ورود و ثبت‌نام پیامکی مشتری' },
+      { module_code: 'store_create', module_name: 'ساخت فروشگاه' },
+    ],
+    created_at: '2026-09-17T12:52:23Z',
+    parent_store_id: '1',
+    parent_store_name: 'پلتفرم',
+    parent_store_type_code: 'PLATFORM',
+    status: 'active',
+  }
+  const parsed = parsePlatformStoresGet({
+    data: {
+      items: [item, { ...item, store_id: '4', owner_name: '', domain: '', active_modules: [] }],
+      total_count: '5',
+      has_more: false,
+      next_after_id: null,
+    },
+  })
+  assert.ok('items' in parsed.data)
+  if (!('items' in parsed.data)) return
+  assert.equal(typeof parsed.data.total_count, 'string')
+  assert.equal(parsed.data.total_count, '5')
+  assert.equal(parsed.data.items[0]?.store_id, '2')
+  assert.equal(parsed.data.items[0]?.name_en, null)
+  assert.equal(parsed.data.items[0]?.unique_name, null)
+  assert.equal(parsed.data.items[0]?.active_modules[0]?.module_name, 'ورود و ثبت‌نام مشتری با رمز عبور')
+  assert.equal(parsed.data.items[0]?.status, 'active')
+  assert.equal(parsed.data.items[1]?.domain, '')
+  assert.throws(() => parsePlatformStoresGet({
+    data: { items: [{ ...item, city: 'تهران' }], total_count: '5', has_more: false, next_after_id: null },
+  }))
+  assert.throws(() => parsePlatformStoresGet({
+    data: { items: [item], total_count: 5, has_more: false, next_after_id: null },
+  }))
+  const detail = parsePlatformStoresGet({
+    data: {
+      store: {
+        store_id: '2',
+        name: 'جوروب',
+        status: 'active',
+        store_type_code: 'PLATFORM_SHOP',
+        parent_store_id: '1',
+        parent_store_name: 'پلتفرم',
+        parent_store_type_code: 'PLATFORM',
+        created_at: '2026-09-17T12:52:23Z',
+      },
+    },
+  })
+  assert.ok('store' in detail.data)
+  if ('store' in detail.data) assert.equal('owner_name' in detail.data.store, false)
+  const full = parsePlatformStoresGet({ data: { store: item } })
+  assert.ok('store' in full.data)
+  if ('store' in full.data) {
+    assert.equal('domain' in full.data.store, true)
+    assert.equal(full.data.store.store_id, '2')
+  }
+})
+
+test('the stores list shows owner, domain, parent, and active module names', async () => {
+  saveSession()
+  const item = {
+    store_id: '2',
+    store_type_code: 'PLATFORM_SHOP',
+    name: 'جوروب',
+    name_en: null,
+    unique_name: null,
+    owner_name: 'نادر',
+    domain: 'joorweb.com',
+    active_modules: [
+      { module_code: 'customer_auth_password', module_name: 'ورود و ثبت‌نام مشتری با رمز عبور' },
+      { module_code: 'customer_auth_sms', module_name: 'ورود و ثبت‌نام پیامکی مشتری' },
+      { module_code: 'store_create', module_name: 'ساخت فروشگاه' },
+    ],
+    created_at: '2026-09-17T12:52:23Z',
+    parent_store_id: '1',
+    parent_store_name: 'پلتفرم',
+    parent_store_type_code: 'PLATFORM',
+    status: 'active',
+  }
+  const bodies: string[] = []
+  const urls: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    urls.push(url)
+    if (url.endsWith('/api/v1/modules/get')) return jsonResponse(modulePage('انبارداری'))
+    if (!url.endsWith('/api/v1/platform/stores/get')) return jsonResponse({}, 404)
+    const body = String(init?.body ?? '')
+    bodies.push(body)
+    const parsed = JSON.parse(body || '{}') as { target_store_id?: string }
+    if (parsed.target_store_id) return jsonResponse({ data: { store: item } })
+    return jsonResponse({
+      data: {
+        items: [
+          item,
+          { ...item, store_id: '4', name: 'خالی', owner_name: '', domain: '', active_modules: [] },
+          {
+            ...item,
+            store_id: '6',
+            name: 'تک‌ماژول',
+            active_modules: [{ module_code: 'solo_module', module_name: 'ماژول تنها' }],
+          },
+        ],
+        total_count: '5',
+        has_more: false,
+        next_after_id: null,
+      },
+    })
+  }) as typeof fetch
+  const host = browser.document.createElement('div')
+  browser.document.body.append(host)
+  const root: Root = createRoot(host)
+  try {
+    await act(async () => {
+      root.render(createElement(PlatformPanel, { area: area(), username: 'ada', user: user() }))
+    })
+    const stores = menuButton('فروشگاه‌ها')
+    assert.ok(stores)
+    await act(async () => {
+      stores.click()
+    })
+    await flush()
+    const text = host.textContent ?? ''
+    assert.match(text, /۵ فروشگاه/)
+    assert.match(text, /جوروب/)
+    assert.match(text, /نادر/)
+    assert.match(text, /joorweb\.com/)
+    assert.match(text, /پلتفرم/)
+    assert.match(text, /۳ ماژول/)
+    assert.match(text, /۱ ماژول/)
+    assert.equal(text.includes('ماژول تنها'), false)
+    assert.equal(text.includes('customer_auth_password'), false)
+    const emptyRow = [...host.querySelectorAll('tr')].find((row) => row.textContent?.includes('خالی'))
+    assert.match(emptyRow?.textContent ?? '', /—/)
+    assert.equal([...host.querySelectorAll('button')].some((button) => button.textContent?.trim() === 'فهرست'), false)
+    const one = [...host.querySelectorAll('button')].find((button) => button.textContent?.trim() === '۱ ماژول')
+    assert.ok(one)
+    const oneRow = [...host.querySelectorAll('tr')].find((row) => row.textContent?.includes('تک‌ماژول'))
+    assert.match(oneRow?.textContent ?? '', /۱ ماژول/)
+    assert.equal(oneRow?.textContent?.includes('ماژول تنها'), false)
+    await act(async () => {
+      one.click()
+    })
+    assert.match(host.querySelector('[role="dialog"]')?.textContent ?? '', /ماژول تنها/)
+    assert.equal((host.querySelector('[role="dialog"]')?.textContent ?? '').includes('solo_module'), false)
+    const closeOne = host.querySelector('[aria-label="بستن"]')
+    assert.ok(closeOne instanceof browser.HTMLElement)
+    await act(async () => {
+      closeOne.click()
+    })
+    const list = [...host.querySelectorAll('button')].find((button) => button.textContent?.trim() === '۳ ماژول')
+    assert.ok(list)
+    await act(async () => {
+      list.click()
+    })
+    const dialog = host.querySelector('[role="dialog"]')
+    assert.match(dialog?.textContent ?? '', /ورود و ثبت‌نام مشتری با رمز عبور/)
+    assert.equal((dialog?.textContent ?? '').includes('customer_auth_password'), false)
+    assert.equal(bodies.some((body) => body.includes('target_store_id')), false)
+    const close = host.querySelector('[aria-label="بستن"]')
+    assert.ok(close instanceof browser.HTMLElement)
+    await act(async () => {
+      close.click()
+    })
+    const storeRow = [...host.querySelectorAll('tr')].find((item) => item.textContent?.includes('جوروب'))
+    assert.ok(storeRow)
+    await act(async () => {
+      storeRow.click()
+    })
+    await flush()
+    const detail = host.textContent ?? ''
+    assert.match(detail, /ماژول‌های این فروشگاه/)
+    assert.match(detail, /ورود و ثبت‌نام مشتری با رمز عبور/)
+    assert.match(detail, /customer_auth_password/)
+    assert.match(detail, /نادر/)
+    assert.match(detail, /joorweb\.com/)
+    assert.match(detail, /اطلاعات موجود نیست/)
+    assert.equal(detail.includes('نگار سلطانی'), false)
+    assert.equal(detail.includes('سازمانی'), false)
+    assert.equal(detail.includes('1,850'), false)
+    assert.equal(detail.includes('نام:'), false)
+    assert.equal(detail.includes('شناسه:'), false)
+    assert.ok(host.querySelector('.pp-store-detail-grid'))
+    assert.ok(host.querySelector('.pp-store-info'))
+    assert.ok(host.querySelector('.pp-store-subscription'))
+    assert.ok(host.querySelector('.pp-store-modules-card'))
+    assert.equal(host.querySelectorAll('.pp-store-modules-card th').length, 5)
+    const headers = [...host.querySelectorAll('.pp-store-modules-card th')].map((cell) => cell.textContent?.trim())
+    assert.deepEqual(headers, ['ماژول', 'تاریخ شروع', 'تاریخ پایان', 'وضعیت', 'عملیات'])
+    const assign = [...host.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'تخصیص ماژول')
+    const edit = [...host.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'ویرایش')
+    const suspend = [...host.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'تعلیق فروشگاه')
+    assert.ok(assign)
+    assert.ok(edit)
+    assert.ok(suspend)
+    const revoke = [...host.querySelectorAll('.pp-store-revoke')]
+    assert.ok(revoke.length > 0)
+    assert.equal(revoke.every((button) => button.hasAttribute('disabled')), true)
+    const beforeStatus = host.querySelector('.pp-store-info')?.textContent ?? ''
+    await act(async () => {
+      edit.click()
+    })
+    assert.match(host.querySelector('[role="dialog"]')?.textContent ?? '', /API Required/)
+    assert.equal(urls.some((url) => url.includes('/api/v1/modules/grant') || url.includes('/api/v1/modules/revoke')), false)
+    assert.equal(host.querySelector('.pp-store-info')?.textContent, beforeStatus)
+    const closeNotice = [...host.querySelectorAll('[aria-label="بستن"]')].at(-1)
+    assert.ok(closeNotice instanceof browser.HTMLElement)
+    await act(async () => {
+      closeNotice.click()
+    })
+    await act(async () => {
+      suspend.click()
+    })
+    assert.match(host.querySelector('[role="dialog"]')?.textContent ?? '', /وضعیت عوض نشد/)
+    assert.equal(host.querySelector('.pp-store-info')?.textContent, beforeStatus)
+    const closeSuspend = [...host.querySelectorAll('[aria-label="بستن"]')].at(-1)
+    assert.ok(closeSuspend instanceof browser.HTMLElement)
+    await act(async () => {
+      closeSuspend.click()
+    })
+    await act(async () => {
+      assign.click()
+    })
+    assert.match(host.querySelector('[role="dialog"]')?.textContent ?? '', /target_membership_id/)
+    assert.equal(urls.some((url) => url.includes('/api/v1/modules/grant') || url.includes('/api/v1/modules/revoke') || url.includes('/catalog/selections/')), false)
+    assert.match(host.textContent ?? '', /ورود و ثبت‌نام مشتری با رمز عبور/)
+    const stats = [...host.querySelectorAll('.pp-store-stat strong')].map((node) => node.textContent?.trim())
+    assert.deepEqual(stats, ['—', '—'])
+  } finally {
+    await act(async () => {
+      root.unmount()
+    })
+    host.remove()
+  }
+})
+
+test('the stores list bar shows search and the two filters without changing the request', async () => {
+  saveSession()
+  const bodies: string[] = []
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (!url.endsWith('/api/v1/platform/stores/get')) return jsonResponse({}, 404)
+    const body = String(init?.body ?? '')
+    bodies.push(body)
+    return jsonResponse({
+      data: {
+        items: [{
+          store_id: '2',
+          store_type_code: 'PLATFORM_SHOP',
+          name: 'جوروب',
+          name_en: null,
+          unique_name: null,
+          owner_name: 'نادر',
+          domain: 'joorweb.com',
+          active_modules: [],
+          created_at: '2026-09-17T12:52:23Z',
+          parent_store_id: null,
+          parent_store_name: null,
+          parent_store_type_code: null,
+          status: 'active',
+        }],
+        total_count: '1',
+        has_more: false,
+        next_after_id: null,
+      },
+    })
+  }) as typeof fetch
+  const host = browser.document.createElement('div')
+  browser.document.body.append(host)
+  const root: Root = createRoot(host)
+  try {
+    await act(async () => {
+      root.render(createElement(PlatformPanel, { area: area(), username: 'ada', user: user() }))
+    })
+    await act(async () => {
+      menuButton('فروشگاه‌ها')?.click()
+    })
+    await flush()
+    const bar = host.querySelector('.pp-store-filters')
+    assert.ok(bar)
+    assert.equal(bar.getAttribute('dir'), 'rtl')
+    const search = bar.querySelector('input')
+    const selects = [...bar.querySelectorAll('select')]
+    assert.ok(search)
+    assert.equal(search.getAttribute('placeholder'), 'نام، دامنه یا شهر...')
+    assert.equal(selects.length, 2)
+    assert.equal(selects[0]?.getAttribute('aria-label'), 'همه وضعیت‌ها')
+    assert.equal(selects[0]?.querySelector('option')?.textContent, 'همه وضعیت‌ها')
+    assert.equal(selects[0]?.querySelectorAll('option').length, 1)
+    assert.equal(selects[1]?.getAttribute('aria-label'), 'همه طرح‌ها')
+    assert.equal(selects[1]?.querySelector('option')?.textContent, 'همه طرح‌ها')
+    assert.equal(selects[1]?.querySelectorAll('option').length, 1)
+    const order = [...bar.querySelectorAll('input, select')]
+    assert.equal(order[0], search)
+    assert.equal(order[1], selects[0])
+    assert.equal(order[2], selects[1])
+    const before = bodies.length
+    await act(async () => {
+      search.dispatchEvent(new browser.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    assert.match(host.querySelector('[role="dialog"]')?.textContent ?? '', /API Required/)
+    assert.equal((host.querySelector('[role="dialog"]')?.textContent ?? '').includes('موفق'), false)
+    assert.match(host.textContent ?? '', /جوروب/)
+    assert.equal(bodies.length, before)
+    assert.equal(bodies.every((body) => body === '{}'), true)
+    const close = host.querySelector('[aria-label="بستن"]')
+    assert.ok(close instanceof browser.HTMLElement)
+    await act(async () => {
+      close.click()
+    })
+    await act(async () => {
+      selects[0]?.dispatchEvent(new browser.PointerEvent('pointerdown', { bubbles: true }))
+    })
+    assert.match(host.querySelector('[role="dialog"]')?.textContent ?? '', /فیلتر وضعیت API Required/)
+    await act(async () => {
+      host.querySelector('[aria-label="بستن"]')?.dispatchEvent(new browser.MouseEvent('click', { bubbles: true }))
+    })
+    await act(async () => {
+      selects[1]?.dispatchEvent(new browser.PointerEvent('pointerdown', { bubbles: true }))
+    })
+    assert.match(host.querySelector('[role="dialog"]')?.textContent ?? '', /فیلتر طرح API Required/)
+    assert.equal(bodies.length, before)
+    assert.match(host.textContent ?? '', /جوروب/)
+  } finally {
+    await act(async () => {
+      root.unmount()
+    })
+    host.remove()
+  }
+})
+
 test('returning from a store keeps the list after_id', async () => {
   saveSession()
   const bodies: string[] = []
@@ -504,7 +855,8 @@ test('returning from a store keeps the list after_id', async () => {
       row.click()
     })
     await flush()
-    const back = [...host.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'فروشگاه‌ها')
+    assert.equal([...host.querySelectorAll('.pp-store-detail-actions button')].some((item) => item.textContent?.trim() === 'فروشگاه‌ها'), false)
+    const back = host.querySelector('a[href="/dashboard/stores"]')
     assert.ok(back)
     await act(async () => {
       back.click()
@@ -556,6 +908,11 @@ test('the stores and modules pages show returned rows, and cover loading, empty,
     stores.click()
   })
   await flush()
+  assert.equal(host.querySelector('.pp-stores .jw-skeleton'), null)
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  })
+  assert.ok(host.querySelector('.pp-stores .jw-skeleton'))
   assert.match(host.textContent ?? '', /در حال دریافت/)
   storesMode = 'ready'
   await act(async () => {
@@ -564,6 +921,7 @@ test('the stores and modules pages show returned rows, and cover loading, empty,
     await new Promise((resolve) => setTimeout(resolve, 0))
   })
   assert.match(host.textContent ?? '', /فروشگاه شمال/)
+  assert.equal(host.querySelector('.pp-stores .jw-skeleton'), null)
   assert.equal(calls.includes('/api/v1/platform/stores/get'), true)
 
   storesMode = 'empty'
@@ -596,6 +954,7 @@ test('the stores and modules pages show returned rows, and cover loading, empty,
   })
   await flush()
   assert.match(emptyHost.textContent ?? '', /فروشگاهی نیست/)
+  assert.equal(emptyHost.querySelector('.pp-stores .jw-skeleton'), null)
   await act(async () => {
     emptyRoot.unmount()
   })
@@ -615,6 +974,7 @@ test('the stores and modules pages show returned rows, and cover loading, empty,
   })
   await flush()
   assert.match(errorHost.textContent ?? '', /دریافت فروشگاه‌ها انجام نشد/)
+  assert.equal(errorHost.querySelector('.pp-stores .jw-skeleton'), null)
   const retry = [...errorHost.querySelectorAll('button')].find((item) => item.textContent?.trim() === 'تلاش دوباره')
   assert.ok(retry)
   storesMode = 'ready'

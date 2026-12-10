@@ -34,6 +34,8 @@ Source file: `packages/shared-ui/src/components/icon-button/IconButton.tsx`.
 | `disabled` | `boolean` | Optional | false | Sets the native disabled state when this control uses one. |
 | `loading` | `boolean` | Optional | false | Renders Spinner instead of Icon and still calls onClick when the button is activated. Does not set disabled. |
 | `onClick` | `(event: MouseEvent<HTMLButtonElement>) => void` | Optional | undefined | See Events. |
+| `title` | `string` | Optional | undefined | Native hover text. It is not the accessible name. |
+| `tooltip` | `string` | Optional | undefined | Renders Tooltip. The tip is described, not named. An empty string renders no tip. |
 | `aria-describedby` | `string` | Optional | undefined | Description from Tooltip or another text. It is not the accessible name. |
 | `className` | `string` | Optional | undefined | Attaches page CSS. It does not change behavior. |
 | `classNames` | `IconButtonClassNames` | Optional | undefined | Attaches page CSS to the icon or the spinner. It does not change behavior. |
@@ -55,6 +57,10 @@ export interface IconButtonProps {
   disabled?: boolean
   loading?: boolean
   onClick?: (event: MouseEvent<HTMLButtonElement>) => void
+  /** Native hover text. It is not the accessible name. */
+  title?: string
+  /** Supplementary text. Tooltip describes the button and does not replace accessibleName. */
+  tooltip?: string
   /** Description from Tooltip or another text. It is not the accessible name. */
   "aria-describedby"?: string
   /** Attaches page CSS. It does not change behavior. */
@@ -100,7 +106,7 @@ Hover, focus, and pressed are not props of this component.
 
 ## Accessibility
 
-The accessible name is `accessibleName`, rendered as `aria-label`. `children` is not the name.
+The accessible name is `accessibleName`, rendered as `aria-label`. `title`, `tooltip`, and `children` are not the name. A tooltip adds `aria-describedby` and `role="tooltip"`.
 
 This component adds no keyboard shortcut. A native button, link, or input keeps the browser behavior.
 
@@ -118,7 +124,7 @@ This file imports no stylesheet. Appearance belongs to the consumer. This note a
 
 ## Unsupported
 
-No `ref` prop. No stylesheet is imported by this component. No tooltip prop. `aria-describedby` is not the accessible name. Loading does not pass the icon name to `data-icon`.
+No `ref` prop. No stylesheet is imported by this component. `title` and `tooltip` are not the accessible name. Loading does not pass the icon name to `data-icon`.
 
 ## Discrepancies
 

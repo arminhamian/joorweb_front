@@ -34,7 +34,8 @@ Source file: `packages/shared-ui/src/components/breadcrumbs/Breadcrumbs.tsx`.
 
 ```ts
 export interface BreadcrumbItem {
-  href: string
+  /** Omitted or blank items are text. The component does not invent an href. */
+  href?: string
   label: string
   current?: boolean
 }
@@ -87,7 +88,7 @@ There is no children slot. The rendered content comes from the data props in the
 
 `label` is the accessible name when the component sets `aria-label` or visible text from that prop.
 
-This component adds no keyboard shortcut. A native button, link, or input keeps the browser behavior.
+An item with a non-blank `href` that is not current is a link. A current item is text with `aria-current="page"`. An item with no `href`, or a blank `href`, is text. The component does not invent an address.
 
 ## Styling
 

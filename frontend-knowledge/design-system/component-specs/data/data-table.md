@@ -28,6 +28,8 @@ Source file: `packages/shared-ui/src/components/data-table/DataTable.tsx`.
 | `label` | `string` | Required | none | Passed into the render. |
 | `columns` | `readonly DataColumn<Row>[]` | Required | none | Passed into the render. |
 | `rows` | `readonly Row[]` | Required | none | Passed into the render. |
+| `onRowClick` | `(row: Row) => void` | Optional | undefined | Makes rows interactive. Omitted rows stay non-interactive. |
+| `rowInteractive` | `(row: Row) => boolean` | Optional | every row with onRowClick | Returning false removes that row from the tab order and from the click. |
 | `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
 
 ## Data Types
@@ -42,6 +44,10 @@ export interface DataTableProps<Row extends { id: string }> {
   label: string
   columns: readonly DataColumn<Row>[]
   rows: readonly Row[]
+  /** Activates a row. Omitted rows stay non-interactive. */
+  onRowClick?: (row: Row) => void
+  /** When false, that row stays out of the tab order. Defaults to interactive when onRowClick is set. */
+  rowInteractive?: (row: Row) => boolean
   className?: string
 }
 ```
@@ -67,7 +73,7 @@ export function ExampleDataTable() {
 
 ## Events
 
-Data Table has no callback. It does not report selection, sorting, or pagination. A button rendered by `cell` uses that button's own handler.
+`onRowClick` is optional. Without it, a row is not focusable and has no click. With it, an interactive row has `tabIndex={0}`. Enter and Space activate that row when the row itself has focus. ArrowUp and ArrowDown move focus to the previous or next interactive row and skip a non-interactive row. A click on a link, button, or field inside the row does not also activate the row. `rowInteractive` returning false keeps that row out of the tab order and gives it no click. The table does not report selection, sorting, or pagination.
 
 ## States
 
@@ -85,7 +91,7 @@ There is no row-action slot. `columns` and `rows` are the content. `cell` return
 
 The table caption is `label`. Header cells use `scope="col"`. Each row's React key is `row.id`.
 
-This component adds no keyboard shortcut. A native button, link, or input keeps the browser behavior.
+An interactive row is reached with Tab. Enter and Space activate it. ArrowUp and ArrowDown move focus among interactive rows. A non-interactive row has no `tabIndex` and no click. A native button, link, or input inside a cell keeps the browser behavior.
 
 ## Styling
 
@@ -101,7 +107,7 @@ This file imports no stylesheet. Appearance belongs to the consumer. This note a
 
 ## Unsupported
 
-No `classNames` prop. No `data-*` attribute is set by this component. No `ref` prop. No stylesheet is imported by this component. No row selection, no sorting, no pagination, no row-action slot, and no callback. TanStack Table is not imported.
+No `classNames` prop. No `ref` prop. No stylesheet is imported by this component. No row selection, no sorting, no pagination, and no row-action slot. `data-interactive` is set only when `onRowClick` is passed. TanStack Table is not imported.
 
 ## Discrepancies
 

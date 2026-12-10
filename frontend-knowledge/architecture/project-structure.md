@@ -274,3 +274,29 @@ The repository structure is ready to be implemented when:
 - [ ] Company Website and Storefront can consume the published page schema and shared block capabilities without importing Builder.
 - [ ] Root lint, typecheck, test, and build tasks are orchestrated by Turborepo.
 - [ ] RTL and LTR support is preserved across all four applications.
+
+## 13. Working tree observed on 9 Dec 2026
+
+**Status of this section: Needs Review.** It does not re-approve sections 1–12. Those sections stay the target record. Where they disagree with this section, this section is what the checkout contains.
+
+Observed top level: `apps/website`, `apps/admin`, `apps/builder`, `packages/design-tokens`, `packages/shared-ui`, `packages/shared-config`, `src/` (root Vite app), `checks/`, `frontend-knowledge/`, `docs/`, `public/`, root `package.json`, `pnpm-workspace.yaml`, `turbo.json`, `vite.config.ts`, `tsconfig*.json`, `.oxlintrc.json`.
+
+Absent relative to section 2: `apps/storefront`, `packages/ui`, `packages/page-schema`, `packages/page-blocks`, `config/`.
+
+| Target in sections 3–5 | Checkout |
+|---|---|
+| Admin is `apps/admin`, Vite | The live panel is the root package `joorweb` under `src/platform-panel/`. `apps/admin` is a separate shell on port 5174 with route `/` only. |
+| Shared UI is `packages/ui` | The package is `packages/shared-ui` (`@joorweb/shared-ui`). |
+| Website is Next.js | `apps/website` is Next.js. The root Vite app also renders a landing. |
+| Builder is Vite + Puck | `apps/builder` has local components and a check script. Puck is not a dependency. No dev server. |
+| Storefront is Next.js | Directory missing. Planned. |
+| `pnpm-workspace.yaml` discovers `apps/*` and `packages/*` | It also includes `.`, so the root Vite app is a workspace member. |
+| Root scripts orchestrate Turbo | `turbo.json` exists. Root scripts call Vite, `tsc`, and oxlint directly. |
+| Tailwind config package | Not present. Styling is CSS. Shared UI is headless. |
+| Node version left open, Node 16 forbidden | `engines.node` is `>=18`. `packageManager` is `pnpm@12.18.0`. |
+
+Login in this tree is `src/components/PanelLogin/PanelLogin.tsx` on the root app, as section 3 already says. That sentence matches the checkout. The four-app diagram above it does not.
+
+Dependency direction that still holds in the checkout: applications that exist do not import each other. `shared-ui` depends on `design-tokens` and does not import `apps/*`. The root app depends on `shared-ui`. `apps/builder` has an empty dependency list and its check script reads rolldown from the root `node_modules/.pnpm` path. That is a boundary exception. Needs Review.
+
+Per-area run and build commands: [../../docs/development-guide.md](../../docs/development-guide.md).

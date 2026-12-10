@@ -41,7 +41,7 @@ export function Header() {
           }))}
         />
         <div className="hact">
-          <a className="btn glass" href="#ورود" onClick={(event) => event.preventDefault()}>ورود</a>
+          <a className="btn glass" href="https://panel.joorweb.com/">ورود</a>
           <a className="btn neon" href="#cta">شروع رایگان</a>
           <button className="j5-theme" id="j5theme" type="button" aria-label="تغییر تم" title="تم روشن/تیره" onClick={onToggleTheme}>
             {light ? '🌙' : '☀️'}

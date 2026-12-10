@@ -40,16 +40,64 @@ export type PlatformStoreSummary = {
   created_at: string
 }
 
+/** One `active_modules` entry on an observed list item. */
+export type PlatformStoreModule = {
+  module_code: string
+  module_name: string
+}
+
+/**
+ * Observed list item. `name_en` and `unique_name` are nullable.
+ * `status` is a free string. `store_id` stays a string.
+ */
+export type PlatformStoreListItem = PlatformStoreSummary & {
+  name_en: string | null
+  unique_name: string | null
+  owner_name: string
+  domain: string
+  active_modules: PlatformStoreModule[]
+}
+
+/** Detail may still be the short summary. The list item is accepted when that object arrives. */
+export type PlatformStoreRecord = PlatformStoreSummary | PlatformStoreListItem
+
 export type PlatformStoresPage = {
-  items: PlatformStoreSummary[]
+  items: PlatformStoreListItem[]
   total_count: string
   has_more: boolean
   next_after_id: string | null
 }
 
 export type PlatformStoresGetResponse = {
-  data: PlatformStoresPage | { store: PlatformStoreSummary }
+  data: PlatformStoresPage | { store: PlatformStoreRecord }
 }
+
+const summaryKeys = [
+  'store_id',
+  'name',
+  'status',
+  'store_type_code',
+  'parent_store_id',
+  'parent_store_name',
+  'parent_store_type_code',
+  'created_at',
+] as const
+
+const listItemKeys = [
+  'store_id',
+  'store_type_code',
+  'name',
+  'name_en',
+  'unique_name',
+  'owner_name',
+  'domain',
+  'active_modules',
+  'created_at',
+  'parent_store_id',
+  'parent_store_name',
+  'parent_store_type_code',
+  'status',
+] as const
 
 function reject(detail: string): never {
   throw unexpectedApiStructure(detail)
@@ -119,18 +167,12 @@ export function validatePlatformStoresGet(input: PlatformStoresGetInput): void {
   }
 }
 
-function parseSummary(value: unknown): PlatformStoreSummary {
-  const item = record(value)
-  exactKeys(item, [
-    'store_id',
-    'name',
-    'status',
-    'store_type_code',
-    'parent_store_id',
-    'parent_store_name',
-    'parent_store_type_code',
-    'created_at',
-  ])
+function nullableText(value: unknown): string | null {
+  if (value === null) return null
+  return text(value)
+}
+
+function summaryFields(item: Record<string, unknown>): PlatformStoreSummary {
   const store_id = text(item.store_id)
   const store_type_code = text(item.store_type_code)
   const parent_store_id = text(item.parent_store_id)
@@ -153,13 +195,49 @@ function parseSummary(value: unknown): PlatformStoreSummary {
   }
 }
 
+function parseModules(value: unknown): PlatformStoreModule[] {
+  if (!Array.isArray(value)) reject('The response did not match the expected structure.')
+  return value.map((entry) => {
+    const module = record(entry)
+    exactKeys(module, ['module_code', 'module_name'])
+    return { module_code: text(module.module_code), module_name: text(module.module_name) }
+  })
+}
+
+function parseSummary(value: unknown): PlatformStoreSummary {
+  const item = record(value)
+  exactKeys(item, summaryKeys)
+  return summaryFields(item)
+}
+
+function parseListItem(value: unknown): PlatformStoreListItem {
+  const item = record(value)
+  exactKeys(item, listItemKeys)
+  return {
+    ...summaryFields(item),
+    name_en: nullableText(item.name_en),
+    unique_name: nullableText(item.unique_name),
+    owner_name: text(item.owner_name),
+    domain: text(item.domain),
+    active_modules: parseModules(item.active_modules),
+  }
+}
+
+function parseDetailStore(value: unknown): PlatformStoreRecord {
+  const item = record(value)
+  const present = Object.keys(item)
+  const isListItem = present.length === listItemKeys.length && listItemKeys.every((key) => Object.hasOwn(item, key))
+  if (isListItem) return parseListItem(item)
+  return parseSummary(item)
+}
+
 export function parsePlatformStoresGet(body: unknown): PlatformStoresGetResponse {
   const root = record(body)
   exactKeys(root, ['data'])
   const data = record(root.data)
   if (Object.hasOwn(data, 'store')) {
     exactKeys(data, ['store'])
-    return { data: { store: parseSummary(data.store) } }
+    return { data: { store: parseDetailStore(data.store) } }
   }
   exactKeys(data, ['items', 'total_count', 'has_more', 'next_after_id'])
   if (!Array.isArray(data.items)) reject('The response did not match the expected structure.')
@@ -172,7 +250,7 @@ export function parsePlatformStoresGet(body: unknown): PlatformStoresGetResponse
   else reject('The response did not match the expected structure.')
   return {
     data: {
-      items: data.items.map(parseSummary),
+      items: data.items.map(parseListItem),
       total_count: total,
       has_more: data.has_more,
       next_after_id: next,

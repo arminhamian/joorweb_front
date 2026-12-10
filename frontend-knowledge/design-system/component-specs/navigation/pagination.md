@@ -29,6 +29,7 @@ Source file: `packages/shared-ui/src/components/pagination/Pagination.tsx`.
 | `page` | `number` | Required | none | Passed into the render. |
 | `pageCount` | `number` | Required | none | Passed into the render. |
 | `onPageChange` | `(page: number) => void` | Required | none | See Events. |
+| `formatPage` | `(page: number) => string` | Optional | `(page) => String(page)` | The caller supplies the digits, including Persian. The page number passed to `onPageChange` stays a number. |
 | `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
 | `classNames` | `PaginationClassNames` | Optional | undefined | Page classes for the named parts. It does not change behavior. |
 
@@ -44,6 +45,8 @@ export interface PaginationProps {
   page: number
   pageCount: number
   onPageChange: (page: number) => void
+  /** Page label. Omitted labels stay decimal digits. */
+  formatPage?: (page: number) => string
   className?: string
   classNames?: PaginationClassNames
 }

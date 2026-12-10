@@ -1,5 +1,7 @@
 # استاندارد درخواست و پاسخ
 
+**وضعیت سند: Needs Review.** این برچسب تصویب نیست. جایی که این سند «متد ماژول» می‌گوید، سطح عمومی همان متد کلاس منبع در [architecture.md](architecture.md) است. صفحه `executeApi` و `defineApiMethod` را صدا نمی‌زند.
+
 این سند نوع ورودی، خواندن وضعیت HTTP، و مرز موفقیت HTTP با کد سطح برنامه را مشخص می‌کند. شکل خطای مشترک و حد آن در [error-handling.md](error-handling.md) است. کاتالوگ در [api-catalog.md](api-catalog.md) است.
 
 ## نوع ورودی

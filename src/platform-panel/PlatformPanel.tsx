@@ -1,14 +1,18 @@
 import './platform-panel.css'
 import { Badge, Button, EmptyState, Icon, IconButton, NavigationMenu, TextInput, Toast, type NavigationMenuItem } from '@joorweb/shared-ui'
-import { Component, useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { QueryClient } from '@tanstack/react-query'
+import { Component, createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { Outlet, useInRouterContext, useLocation, useNavigate } from 'react-router-dom'
 import type { LoginArea, LoginUser } from '../api/authLogin.ts'
 import { createDemoDb, type DemoDb } from './demoDb.ts'
 import { fa } from './format.ts'
 import { loadModule, platformModuleRegistry, type ModuleLoad, type ModuleRegistry } from './moduleRegistry.tsx'
 import { buildPlatformMenu, buildRegistryMenu, moduleIsListed, type MenuItem } from './panelMenu.ts'
+import { pathForTarget, viewFromLocation, type PanelLocation } from './panelPaths.ts'
 import { inspectArea, type AreaInspection } from './permissionResolution.ts'
 import { isPanelSuperAdmin } from './superAdmin.ts'
 import { PanelViewerProvider, usePanelViewerName, type PanelViewer } from './panelViewer.ts'
+import { type ModuleListState, type PanelBodyProps, type StoreListState } from './PanelViews.tsx'
 import { moduleCodeForTarget, targetForMenuPage, type MenuPageId, type PanelTarget } from './sourcePages.ts'
 
 type PlatformPanelProps = {
@@ -25,7 +29,71 @@ type PlatformPanelProps = {
   onLogout?: () => void
 }
 
-export function PlatformPanel({ area, username, user = null, registry = platformModuleRegistry, experimental = false, onLogout }: PlatformPanelProps) {
+type PanelChrome = {
+  db: DemoDb
+  now: number
+  view: PanelLocation
+  onOpen: (target: PanelTarget) => void
+  onChange: (db: DemoDb) => void
+  onToast: (message: string, ok?: boolean) => void
+  storeList: StoreListState
+  moduleList: ModuleListState
+  gate: { state: string; message: string }
+  Page: ComponentType<PanelBodyProps> | null
+}
+
+const PanelChromeContext = createContext<PanelChrome | null>(null)
+
+function catalogClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, gcTime: 0 } },
+  })
+}
+
+export function RoutedPanelPage() {
+  const chrome = useContext(PanelChromeContext)
+  if (!chrome || chrome.view.page === 'not-found') return <EmptyState className="pp-empty" title="Not Found" />
+  if (chrome.gate.state !== 'ready' || !chrome.Page) return <EmptyState className="pp-empty" title={chrome.gate.message} />
+  const Page = chrome.Page
+  return (
+    <ModuleLoadBoundary resetKey={`${chrome.view.page}`}>
+      <Page db={chrome.db} now={chrome.now} view={chrome.view} onOpen={chrome.onOpen} onChange={chrome.onChange} onToast={chrome.onToast} storeList={chrome.storeList} moduleList={chrome.moduleList} />
+    </ModuleLoadBoundary>
+  )
+}
+
+export function PlatformPanel(props: PlatformPanelProps) {
+  if (useInRouterContext()) return <RoutedPlatformPanel {...props} />
+  return <StatefulPlatformPanel {...props} />
+}
+
+function StatefulPlatformPanel(props: PlatformPanelProps) {
+  const [view, setView] = useState<PanelLocation>({ page: 'dashboard' })
+  return <PanelFrame {...props} view={view} onCommit={setView} routed={false} />
+}
+
+function RoutedPlatformPanel(props: PlatformPanelProps) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const parsed = viewFromLocation(location.pathname, location.search)
+  const view = parsed ?? (props.experimental ? { page: 'dashboard' as const } : { page: 'not-found' as const })
+  return (
+    <PanelFrame
+      {...props}
+      view={view}
+      routed
+      locationPath={location.pathname}
+      onCommit={(target) => navigate(pathForTarget(target, props.experimental))}
+    />
+  )
+}
+
+function PanelFrame({ area, username, user = null, registry = platformModuleRegistry, experimental = false, onLogout, view, onCommit, routed, locationPath }: PlatformPanelProps & {
+  view: PanelLocation
+  onCommit: (target: PanelTarget) => void
+  routed: boolean
+  locationPath?: string
+}) {
   const superAdmin = isPanelSuperAdmin(username)
   const viewer: PanelViewer = { username: username ?? '', user }
   const menu = useMemo(
@@ -35,14 +103,24 @@ export function PlatformPanel({ area, username, user = null, registry = platform
   const areaState = superAdmin ? null : inspectArea(area)
   const [db, setDb] = useState<DemoDb>(() => createDemoDb())
   const [now] = useState(() => Date.now())
-  const [view, setView] = useState<PanelTarget>({ page: 'dashboard' })
+  const [storeAfterId, setStoreAfterId] = useState<string | null>(null)
+  const [storeClient] = useState(catalogClient)
+  const [moduleAfterId, setModuleAfterId] = useState<string | null>(null)
+  const [moduleStatus, setModuleStatus] = useState<ModuleListState['status']>('')
+  const [moduleClient] = useState(catalogClient)
   const [dark, setDark] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [navOpen, setNavOpen] = useState(false)
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set())
+  useEffect(() => {
+    if (!locationPath) return
+    setNavOpen(false)
+  }, [locationPath])
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [bellOpen, setBellOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const accountRef = useRef<HTMLDivElement>(null)
   const [toasts, setToasts] = useState<{ id: number; text: string; ok: boolean }[]>([])
 
   useEffect(() => {
@@ -54,11 +132,23 @@ export function PlatformPanel({ area, username, user = null, registry = platform
       if (event.key === 'Escape') {
         setSearchOpen(false)
         setBellOpen(false)
+        setAccountOpen(false)
       }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
+
+  useEffect(() => {
+    if (!accountOpen) return
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Node) || accountRef.current?.contains(target)) return
+      setAccountOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    return () => document.removeEventListener('pointerdown', onPointer)
+  }, [accountOpen])
 
   function toast(text: string, ok = true) {
     const id = Date.now() + Math.random()
@@ -82,7 +172,7 @@ export function PlatformPanel({ area, username, user = null, registry = platform
       if (code !== 'dashboard' && !moduleIsListed(area, code)) return
     }
     if (loadModule(code, registry).status !== 'ready') return
-    setView(target)
+    onCommit(target)
     setNavOpen(false)
     setSearchOpen(false)
     setBellOpen(false)
@@ -107,18 +197,21 @@ export function PlatformPanel({ area, username, user = null, registry = platform
     assignments: db.assignments.filter((item) => item.status === 'active' && item.expiry - now < 14 * 864e5 && item.expiry > now).length,
     notifications: unread,
   }
-  const moduleCode = moduleCodeForTarget(view)
-  const loaded = loadModule(moduleCode, registry)
+  const missing = view.page === 'not-found'
+  const moduleCode = missing ? null : moduleCodeForTarget(view)
+  const loaded = moduleCode ? loadModule(moduleCode, registry) : { status: 'unknown' as const }
   const Page = loaded.status === 'ready' ? loaded.Page : null
   const moduleAccessAllowed = superAdmin
     ? loaded.status === 'ready'
     : moduleCode === 'dashboard'
       ? areaState?.ok === true
-      : moduleIsListed(area, moduleCode)
-  const gate = superAdmin
-    ? registryGate(loaded.status)
-    : moduleGate(areaState ?? { ok: false, reason: 'invalid-area' }, moduleCode, moduleAccessAllowed, loaded.status)
-  const current = view.page === 'store' ? 'stores' : view.page === 'user' ? 'users' : view.page
+      : moduleCode !== null && moduleIsListed(area, moduleCode)
+  const gate = missing
+    ? { state: 'not-found' as const, message: 'Not Found' }
+    : superAdmin
+      ? registryGate(loaded.status)
+      : moduleGate(areaState ?? { ok: false, reason: 'invalid-area' }, moduleCode ?? 'dashboard', moduleAccessAllowed, loaded.status)
+  const current = view.page === 'store' ? 'stores' : view.page === 'user' ? 'users' : view.page === 'not-found' ? '' : view.page
   const dashboardActive = current === 'dashboard'
   const dashboardReady = superAdmin
     ? loadModule('dashboard', registry).status === 'ready'
@@ -234,24 +327,61 @@ export function PlatformPanel({ area, username, user = null, registry = platform
                   </div>
                 ) : null}
               </div>
-              <div className="pp-who">
-                <div className="pp-avatar">{experimental ? 'ن' : <SignedInMark />}</div>
-                <div>
-                  <b><SignedInName experimental={experimental} /></b>
-                  <small>{experimental ? 'بدون ورود' : 'مدیر پلتفرم'}</small>
-                  {onLogout ? <Button weight="tertiary" type="button" className="pp-note" onClick={onLogout}>خروج</Button> : null}
-                </div>
+              <div className="pp-who" ref={accountRef}>
+                {onLogout ? (
+                  <>
+                    <button
+                      type="button"
+                      className="pp-who-trigger"
+                      aria-expanded={accountOpen}
+                      aria-haspopup="menu"
+                      aria-controls="pp-account-menu"
+                      onClick={() => {
+                        setSearchOpen(false)
+                        setBellOpen(false)
+                        setAccountOpen((value) => !value)
+                      }}
+                    >
+                      <span className="pp-avatar">{experimental ? 'ن' : <SignedInMark />}</span>
+                      <span className="pp-who-text">
+                        <b><SignedInName experimental={experimental} /></b>
+                        <small>{experimental ? 'بدون ورود' : 'مدیر پلتفرم'}</small>
+                      </span>
+                    </button>
+                    {accountOpen ? (
+                      <div className="pp-drop pp-account" id="pp-account-menu" role="menu" aria-label="حساب">
+                        <button type="button" role="menuitem" className="pp-account-item" onClick={() => { setAccountOpen(false); onLogout() }}>خروج از حساب</button>
+                      </div>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    <div className="pp-avatar">{experimental ? 'ن' : <SignedInMark />}</div>
+                    <div>
+                      <b><SignedInName experimental={experimental} /></b>
+                      <small>{experimental ? 'بدون ورود' : 'مدیر پلتفرم'}</small>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </header>
-          <main className="pp-view" data-module-state={gate.state} data-module-code={moduleCode}>
-            <ModuleLoadBoundary resetKey={`${moduleCode}:${view.page}`}>
-              {gate.state === 'ready' && Page ? (
-                <Page db={db} now={now} view={view} onOpen={open} onChange={setDb} onToast={toast} />
-              ) : (
-                <EmptyState className="pp-empty" title={gate.message} />
-              )}
-            </ModuleLoadBoundary>
+          <main className="pp-view" data-module-state={gate.state} data-module-code={moduleCode ?? 'not-found'}>
+            {routed ? (
+              <PanelChromeContext.Provider value={{ db, now, view, onOpen: open, onChange: setDb, onToast: toast, storeList: { afterId: storeAfterId, onAfterId: setStoreAfterId, client: storeClient }, moduleList: { afterId: moduleAfterId, onAfterId: setModuleAfterId, status: moduleStatus, onStatus: setModuleStatus, client: moduleClient }, gate, Page }}>
+                <Outlet />
+              </PanelChromeContext.Provider>
+            ) : view.page === 'not-found' ? (
+              <EmptyState className="pp-empty" title="Not Found" />
+            ) : (
+              <ModuleLoadBoundary resetKey={`${moduleCode}:${view.page}`}>
+                {gate.state === 'ready' && Page ? (
+                  <Page db={db} now={now} view={view} onOpen={open} onChange={setDb} onToast={toast} storeList={{ afterId: storeAfterId, onAfterId: setStoreAfterId, client: storeClient }} moduleList={{ afterId: moduleAfterId, onAfterId: setModuleAfterId, status: moduleStatus, onStatus: setModuleStatus, client: moduleClient }} />
+                ) : (
+                  <EmptyState className="pp-empty" title={gate.message} />
+                )}
+              </ModuleLoadBoundary>
+            )}
           </main>
         </div>
       </div>

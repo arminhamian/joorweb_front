@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { authLogin, documentedBaseUrl } from '../../src/api/index.ts'
+import { authLogin, documentedBaseUrl, parseLoginResponse } from '../../src/api/index.ts'
 import type { ApiAuthBoundary } from '../../src/api/index.ts'
+import { panelCopy } from '../../src/panel-login/copy.ts'
+import { submitPanelLogin } from '../../src/panel-login/login.ts'
 
 const password = ' secret '
 const username = ' Ada '
@@ -61,6 +63,11 @@ function payload() {
           ],
         },
       ],
+      user: {
+        first_name: null,
+        last_name: null,
+        display_name: null,
+      },
     },
   }
 }
@@ -272,4 +279,136 @@ test('the login service does not keep a second fetch or a token store', () => {
   assert.equal(session.includes('writePanelSession'), false)
   assert.equal(session.includes('setItem'), false)
   assert.equal(session.includes('localStorage'), false)
+})
+
+function platformPanelResponse() {
+  return {
+    data: {
+      token: 'cd'.repeat(32),
+      token_type: 'Bearer',
+      session: {
+        session_id: 1002,
+        user_id: 1,
+        store_id: 1,
+        entry_area_id: 8,
+        users_stores_id: 1,
+        user_customers_id: null,
+        entry_area_code: 'platform_panel',
+        menu_source: 'static_platform',
+        expires_at: '2026-10-20T09:00:00.000000Z',
+      },
+      areas: [
+        {
+          area_id: 8,
+          area_code: 'platform_panel',
+          area_name: 'پنل پلتفرم',
+          modules: [],
+          menu_nodes: [],
+          addresses: [
+            {
+              hostname: 'panel.example.com',
+              path_prefix: '/',
+              is_canonical: true,
+              url: 'https://panel.example.com/',
+            },
+          ],
+        },
+      ],
+      user: {
+        first_name: null,
+        last_name: null,
+        display_name: 'مدیر پلتفرم',
+      },
+    },
+  }
+}
+
+test('a platform panel login response is accepted and an incomplete body is rejected', async () => {
+  const body = platformPanelResponse()
+  const parsed = parseLoginResponse(body)
+  assert.equal(parsed.data.token_type, 'Bearer')
+  assert.equal(parsed.data.session.session_id, 1002)
+  assert.equal(parsed.data.session.user_id, 1)
+  assert.equal(parsed.data.session.store_id, 1)
+  assert.equal(parsed.data.session.entry_area_id, 8)
+  assert.equal(parsed.data.session.users_stores_id, 1)
+  assert.equal(parsed.data.session.user_customers_id, null)
+  assert.equal(parsed.data.session.entry_area_code, 'platform_panel')
+  assert.equal(parsed.data.session.menu_source, 'static_platform')
+  assert.equal(parsed.data.session.expires_at, '2026-10-20T09:00:00.000000Z')
+  assert.equal(parsed.data.areas[0].area_code, 'platform_panel')
+  assert.equal(parsed.data.user.first_name, null)
+  assert.equal(parsed.data.user.last_name, null)
+  assert.equal(parsed.data.user.display_name, 'مدیر پلتفرم')
+
+  const { fetchImpl } = capture(json(200, body))
+  const result = await submitPanelLogin('Ada', 'secret', {
+    status: 'success',
+    areaCode: 'platform_panel',
+    hostname: 'localhost',
+    pathname: '/login',
+    reason: 'matched',
+    authDomain: 'panel.joorweb.com',
+  }, { fetchImpl })
+  assert.equal(result.ok, true)
+  if (result.ok) {
+    assert.equal(result.session, 'not-established')
+    assert.equal(result.area.area_code, 'platform_panel')
+    assert.equal(result.area.area_id, 8)
+    assert.equal(JSON.stringify(result).includes(body.data.token), false)
+  }
+
+  const allNull = platformPanelResponse()
+  allNull.data.user = { first_name: null, last_name: null, display_name: null }
+  assert.equal(parseLoginResponse(allNull).data.user.display_name, null)
+
+  const incomplete = platformPanelResponse()
+  delete (incomplete.data as { user?: unknown }).user
+  const missingUser = await authLogin(
+    { domain: 'panel.joorweb.com', username, password },
+    { fetchImpl: capture(json(200, incomplete)).fetchImpl },
+  )
+  assert.equal(missingUser.ok, false)
+  if (!missingUser.ok) {
+    assert.equal(missingUser.error.category, 'response-parsing')
+    assert.equal(JSON.stringify(missingUser.error).includes(body.data.token), false)
+  }
+  const missingOutcome = await submitPanelLogin('Ada', 'secret', {
+    status: 'success',
+    areaCode: 'platform_panel',
+    hostname: 'localhost',
+    pathname: '/login',
+    reason: 'matched',
+    authDomain: 'panel.joorweb.com',
+  }, { fetchImpl: capture(json(200, incomplete)).fetchImpl })
+  assert.deepEqual(missingOutcome, { ok: false, message: panelCopy.invalidResponse })
+
+  const extraUser = platformPanelResponse()
+  ;(extraUser.data.user as { role?: string }).role = 'admin'
+  const extra = await authLogin(
+    { domain: 'panel.joorweb.com', username, password },
+    { fetchImpl: capture(json(200, extraUser)).fetchImpl },
+  )
+  assert.equal(extra.ok, false)
+  if (!extra.ok) assert.equal(extra.error.category, 'response-parsing')
+
+  const stringId = platformPanelResponse()
+  ;(stringId.data.session as { session_id: unknown }).session_id = '1002'
+  const badId = await authLogin(
+    { domain: 'panel.joorweb.com', username, password },
+    { fetchImpl: capture(json(200, stringId)).fetchImpl },
+  )
+  assert.equal(badId.ok, false)
+  if (!badId.ok) assert.equal(badId.error.category, 'response-parsing')
+
+  const unauthorized = await submitPanelLogin('Ada', 'secret', {
+    status: 'success',
+    areaCode: 'platform_panel',
+    hostname: 'localhost',
+    pathname: '/login',
+    reason: 'matched',
+    authDomain: 'panel.joorweb.com',
+  }, { fetchImpl: capture(json(401, { error: { message_fa: password } })).fetchImpl })
+  assert.deepEqual(unauthorized, { ok: false, message: panelCopy.invalidCredentials })
+  assert.notEqual(unauthorized.ok ? '' : unauthorized.message, panelCopy.invalidResponse)
 })

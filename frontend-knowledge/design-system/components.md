@@ -4,13 +4,13 @@ This file is the component-system specification. It records layers, ownership, i
 
 Application boundaries, package layout, and Puck stay in [frontend-architecture.md](../architecture/frontend-architecture.md) and [project-structure.md](../architecture/project-structure.md). Token categories stay in [design-system.md](design-system.md). Color stays in [colors.md](colors.md). Typography stays in [typography.md](typography.md). Mandatory engineering rules stay in [frontend-rules.md](../frontend-rules.md).
 
-`components.md` was empty. This is the component record.
+`components.md` was empty. This is the component record. On 9 Dec 2026 the application files are no longer all empty: `applications/website.md` already had the landing record, and `admin.md`, `builder.md`, and `storefront.md` now record the checkout. Section 26 records the shared-ui package. Those updates do not approve the catalog.
 
-`development/component-guidelines.md` exists as the component implementation guide. It complements the catalog in this file. It is not a restatement of the catalog. The file is written and uncommitted. It is not an approved final decision. `applications/website.md`, `applications/admin.md`, `applications/builder.md`, and `applications/storefront.md` are empty. Those files do not add component decisions. This file does not fill them and does not invent behavior they might later own.
+`development/component-guidelines.md` exists as the component implementation guide. It complements the catalog in this file. It is not a restatement of the catalog. The file is written and uncommitted. It is not an approved final decision. `applications/website.md` records the Next landing. `applications/admin.md`, `applications/builder.md`, and `applications/storefront.md` record the checkout as of 9 Dec 2026. They are Needs Review. This file does not invent behavior for them.
 
 **Established** means a decision the source documents already made. **Proposed** means a recommendation or a catalog candidate the sources support as a needed UI shape. It is not approved as a built component, and it is not installed. **Open** means ownership, layer, existence, or another decision is still required.
 
-Nothing in this file is a package dependency, a React component, or a shipped API. Examples, if any appear later, are illustrative only when they restate an approved rule. This file does not publish prop names, TypeScript interfaces, token identifiers, numeric dimensions, keyboard shortcuts, an icon library, or package versions.
+The specification record above section 26 does not by itself install a dependency or publish a prop API. Section 26 records the components that exist in `packages/shared-ui` on 9 Dec 2026. Examples elsewhere in this file are illustrative only when they restate an approved rule. This file does not publish new prop names, TypeScript interfaces, token identifiers, numeric dimensions, keyboard shortcuts, an icon library, or package versions.
 
 The accessibility target is WCAG 2.2 Level AA, as [design-system.md](design-system.md) section 11 and [frontend-rules.md](../frontend-rules.md) section 12 already state. This file does not claim conformance.
 
@@ -308,8 +308,8 @@ Status in the table above stays Proposed. Nothing here is Established or visuall
 
 | Name | Path | Current props | Variants | States in code | Tokens used | Blocked |
 |---|---|---|---|---|---|---|
-| Button | `packages/shared-ui/src/components/button` | `weight`, optional `intent`, `children`, `type`, `disabled`, `loading`, `className`. No `href`. Native props and `ref` stay Open. | Weights primary, secondary, tertiary. Intent `destructive` is not a weight. The element is a button. | Disabled is native. Loading sets `aria-busy` and does not set `disabled`. Repeat action stays with the caller. It is not success. No component paint. | None. The page owns the visual. | Native props and `ref`. A link contract is not decided. |
-| Icon Button | `packages/shared-ui/src/components/icon-button` | `weight`, optional `intent`, required `accessibleName`, required `icon`, optional `children`, `type`, `disabled`, `loading`, `onClick`, optional `aria-describedby` | Same weights and destructive intent as Button. No tooltip prop and no title prop. | Same disabled and loading split. Loading renders `Spinner` instead of `Icon`. `children` is the caller’s graphic. `accessibleName` stays `aria-label` when `Tooltip` adds `aria-describedby`. | `--jw-icon-button-*` only. No value is set. | Color and size. The glyph source stays Open. `lucide-react` is not installed. |
+| Button | `packages/shared-ui/src/components/button` | `weight`, optional `intent`, `children`, `type`, `disabled`, `loading`, optional `onClick`, `className`. No `href`. Native props and `ref` stay Open. | Weights primary, secondary, tertiary. Intent `destructive` is not a weight. The element is a button. `onClick` does not cancel submit or reset while the button is not loading. | Disabled is native. Loading sets `aria-busy`, does not set `disabled`, and blocks click, Enter, Space, submit, and reset. Repeat action stays with the caller. It is not success. No component paint. | None. The page owns the visual. | Native props and `ref`. A link contract is not decided. |
+| Icon Button | `packages/shared-ui/src/components/icon-button` | `weight`, optional `intent`, required `accessibleName`, required `icon`, optional `children`, `type`, `disabled`, `loading`, `onClick`, optional `title`, optional `tooltip`, optional `aria-describedby` | Same weights and destructive intent as Button. `title` and `tooltip` are not the accessible name. | Same disabled and loading split. Loading renders `Spinner` instead of `Icon`. `children` is the caller’s graphic. `accessibleName` stays `aria-label` when Tooltip adds `aria-describedby`. | `--jw-icon-button-*` only. No value is set. | Color and size. The glyph source stays Open. `lucide-react` is not installed. |
 | Text Input | `packages/shared-ui/src/components/text-input` | Controlled or uncontrolled value, `onChange` of a string, `ref`, `type` `text` \| `email` \| `tel` \| `url` \| `search`, native input props, `className`. No label. | None. Variants stay Open. | Hover, disabled, and read-only are independent. `error` and `success` are independent data hooks. No component paint. | None. The page owns the visual. | `number` stays Open. The field does not validate. `tel` is not a phone pattern. |
 | Switch | `packages/shared-ui/src/components/switch` | `label`, `checked`, `onCheckedChange`, optional `disabled`, `loading` | None. | `role="switch"` and `aria-checked`. Immediate change. Not a checkbox. Controlled only. Loading does not toggle. | `--jw-switch-*` only. No value is set. | Track, thumb, color, and size. The on state is the label plus `aria-checked`. |
 
@@ -324,7 +324,7 @@ Status stays Proposed. Prop names stay Open.
 | Name | Path | Current props | States in code | Blocked |
 |---|---|---|---|---|
 | Tabs | `packages/shared-ui/src/components/tabs` | `label`, `tabs`, `value`, `onValueChange`, optional `loading`. Each tab has `id`, `label`, `panel`, optional `disabled`. `value` matches the tab id type. | Selected is `aria-selected` and the visible panel. Enter and Space select the focused tab. Disabled is native. Loading sets `aria-busy` and does not change the panel. Reduced motion keeps unselected panels hidden. | Color and size. Arrow-key shortcuts stay unlisted, so they are not added. |
-| Navigation Menu | `packages/shared-ui/src/components/navigation-menu` | `label`, optional `open`, `items` with `href`, `label`, optional `current`, `disabled`, and `onClick`. | Current sets `aria-current="page"` and keeps the link text. Disabled is not a link. `open` sets `data-open`. | Color and size. The component does not own routes. Whether Selected names the current location stays Open. |
+| Navigation Menu | `packages/shared-ui/src/components/navigation-menu` | `label`, optional `open`, `className`, `classNames`. Each item has string `label`, optional `href`, `current`, `disabled`, `onClick`, nested `items`, `className`, optional `icon` and `badge` nodes, and optional `tooltip`. | An `href` is a link. A missing or blank `href` is not a link and no destination is filled in. No `onClick` leaves the text non-interactive. `onClick` without `href` is a button. Nested `items` stay visible. Current sets `aria-current="page"` on the link or button. Disabled is not a link or a button. `open` sets `data-open`. A string label alone renders that string. Icon and badge are optional, `aria-hidden`, and unstyled. The text title stays the accessible name. `tooltip` uses Tooltip and does not replace that name. | Color, size, spacing, and placement. The component does not own routes. Whether Selected names the current location stays Open. |
 
 ### Group 3 structure
 
@@ -485,7 +485,7 @@ Shared page blocks that both public renderers can show are a separate inventory.
 
 **Established.** No application imports another to reuse these pieces. [design-system.md](design-system.md) section 13.
 
-**Open.** Admin’s module map. Whether corporate pages and storefronts share one schema, one registry, or one publish pipeline. Which blocks are shared. The four application files are empty and do not close these items.
+**Open.** Admin’s module map. Whether corporate pages and storefronts share one schema, one registry, or one publish pipeline. Which blocks are shared. The application files do not close these items. On 9 Dec 2026 they contain checkout notes and still do not decide the open items.
 
 Illustrative Admin areas in [frontend-rules.md](../frontend-rules.md) sections 3.1 and 14.1, including Dashboard, Products, Inventory, Sales, Orders, Customers, Accounting, Reports, Marketing, Integrations, Settings, and AI Assistant, are not a component list and not a route list.
 
@@ -757,7 +757,7 @@ These differences are in the sources. This specification records them. It does n
 6. **Tables and charts.** TanStack Table and Apache ECharts are Proposed. Catalog candidates for tables and charts do not adopt them.
 7. **Color finality.** [colors.md](colors.md) marks many ramps and role maps Proposed. [design-system.md](design-system.md) section 16 still lists final color values as unresolved. Components do not treat Proposed color values as Established.
 8. **Viewport test list.** Rules section 16.4 names mobile, tablet, and desktop. Rules section 6 and design-system.md section 7 also require laptop and large desktop. Pixel widths stay Open.
-9. **Guidelines file.** `component-guidelines.md` exists as the component implementation guide. It complements the catalog in this file. It is not a restatement of the catalog. The file is written and uncommitted. It is not an approved final decision. The four application files are empty. They neither confirm nor contradict a catalog row.
+9. **Guidelines file.** `component-guidelines.md` exists as the component implementation guide. It complements the catalog in this file. It is not a restatement of the catalog. The file is written and uncommitted. It is not an approved final decision. The application files, as of 9 Dec 2026, record the checkout and still neither confirm nor contradict a catalog row.
 
 ---
 
@@ -792,3 +792,105 @@ These differences are in the sources. This specification records them. It does n
 - Props, variants, sizes, slots, shortcuts, and concrete token identifiers.
 - The items listed in section 23.
 - The source conflicts in section 24.
+
+## 26. Working tree inventory, 9 Dec 2026
+
+**Status: Needs Review.** This section is not an approval. Sections above that say no component is implemented, or that only a short list has code, describe the original specification record. The package `packages/shared-ui` now exports the components below. Props, keyboard behavior, and accessibility text stay in the linked spec and in the component’s exported props type. This table does not copy them and does not publish a new prop API.
+
+Shared means the file is in `packages/shared-ui`. Local panel pieces (`Head`, the `Badge` wrapper, `LineChart`, `ColumnChart`, page dialogs) are not rows here.
+
+Headless check on this date: a search of `packages/shared-ui/src/**/*.css` found no hex color, no `px` length, no `font-family`, no `box-shadow`, and no `border-radius`. `Spinner.css` sets `animation-duration: var(--jw-spinner-duration, 0.8s)`. That fallback is time, not a color. Dependencies of the package: `@joorweb/design-tokens` and React peers. Components do not call the API.
+
+`Icon` has no spec file. Every other row has a spec under `frontend-knowledge/design-system/component-specs/`. Doc status of those specs is unchanged: Needs Review where they already said so. Implementation status means the `.tsx` file exists.
+
+Usage is an import found in `src/` or `apps/`. “none” means this audit did not find an import. Internal use inside shared-ui, such as Tooltip inside Navigation Menu, is not an app import.
+
+| Component | Path | Spec | Used by |
+|---|---|---|---|
+| Avatar | `packages/shared-ui/src/components/avatar/` | `foundations/avatar.md` | none |
+| Badge | `badge/` | `foundations/badge.md` | panel shell, page wrapper, website |
+| Button | `button/` | `foundations/button.md` | panel, login, website |
+| Checkbox | `checkbox/` | `foundations/checkbox.md` | store create, module add, sample forms |
+| Combobox | `combobox/` | `foundations/combobox.md` | none |
+| Icon | `icon/` | no spec file | panel shell |
+| IconButton | `icon-button/` | `foundations/icon-button.md` | panel shell, website |
+| Label | `label/` | `foundations/label.md` | none as a direct app import |
+| PasswordInput | `password-input/` | `forms/password-input.md` | `PanelPasswordForm` |
+| Radio | `radio/` | `foundations/radio.md` | sample attribute form |
+| Select | `select/` | `foundations/select.md` | stores, modules, users, dialogs |
+| Separator | `separator/` | `foundations/separator.md` | none |
+| Skeleton | `skeleton/` | `foundations/skeleton.md` | stores, store detail, modules |
+| Spinner | `spinner/` | `foundations/spinner.md` | login password form |
+| Switch | `switch/` | `foundations/switch.md` | website |
+| TextInput | `text-input/` | `foundations/text-input.md` | panel shell search, settings, dialogs |
+| Textarea | `textarea/` | `foundations/textarea.md` | module add, sample forms |
+| Tooltip | `tooltip/` | `foundations/tooltip.md` | none as a direct app import |
+| FormField | `form-field/` | `forms/form-field.md` | dialogs, settings, attribute color |
+| ValidationMessage | `validation-message/` | `forms/validation-message.md` | store create, module add |
+| InputGroup | `input-group/` | `forms/input-group.md` | none |
+| SearchField | `search-field/` | `forms/search-field.md` | stores, modules, users |
+| DatePicker | `date-picker/` | `forms/date-picker.md` | sample forms |
+| NumberInput | `number-input/` | `forms/number-input.md` | store create, sample forms |
+| CurrencyInput | `currency-input/` | `forms/currency-input.md` | sample forms |
+| FileUpload | `file-upload/` | `forms/file-upload.md` | none |
+| MultiSelect | `multi-select/` | `forms/multi-select.md` | none |
+| FormSection | `form-section/` | `forms/form-section.md` | none |
+| NavigationMenu | `navigation-menu/` | `navigation/navigation-menu.md` | panel shell, website header |
+| Breadcrumbs | `breadcrumbs/` | `navigation/breadcrumbs.md` | store detail |
+| Pagination | `pagination/` | `navigation/pagination.md` | modules, users, and other pagers |
+| DropdownMenu | `dropdown-menu/` | `navigation/dropdown-menu.md` | none |
+| SidebarNavigation | `sidebar-navigation/` | `navigation/sidebar-navigation.md` | none. The panel menu is NavigationMenu |
+| CommandMenu | `command-menu/` | `navigation/command-menu.md` | none |
+| Stepper | `stepper/` | `navigation/stepper.md` | none |
+| Tabs | `tabs/` | `navigation/tabs.md` | assignments |
+| ProgressIndicator | `progress-indicator/` | `feedback/progress-indicator.md` | none |
+| SectionHeader | `section-header/` | `layout/section-header.md` | none |
+| Alert | `alert/` | `feedback/alert.md` | none |
+| Toast | `toast/` | `feedback/toast.md` | panel shell |
+| Dialog | `dialog/` | `feedback/dialog.md` | stores, modules, dialogs |
+| AlertDialog | `alert-dialog/` | `feedback/alert-dialog.md` | sample forms |
+| Drawer | `drawer/` | `feedback/drawer.md` | none |
+| Popover | `popover/` | `feedback/popover.md` | none |
+| ContextMenu | `context-menu/` | `feedback/context-menu.md` | none |
+| EmptyState | `empty-state/` | `feedback/empty-state.md` | shell gate, missing user |
+| ErrorState | `error-state/` | `feedback/error-state.md` | none |
+| LoadingState | `loading-state/` | `feedback/loading-state.md` | none |
+| DataTable | `data-table/` | `data/data-table.md` | stores, modules, users, dashboard, accounting |
+| DataGrid | `data-grid/` | `data/data-grid.md` | none |
+| TableToolbar | `table-toolbar/` | `data/table-toolbar.md` | users |
+| FilterBuilder | `filter-builder/` | `data/filter-builder.md` | none |
+| ColumnVisibilityControl | `column-visibility-control/` | `data/column-visibility-control.md` | none |
+| SortControl | `sort-control/` | `data/sort-control.md` | none |
+| BulkActionBar | `bulk-action-bar/` | `data/bulk-action-bar.md` | none |
+| StatusIndicator | `status-indicator/` | `data/status-indicator.md` | none |
+| MetricCard | `metric-card/` | `data/metric-card.md` | dashboard, accounting |
+| Statistic | `statistic/` | `data/statistic.md` | none |
+| Timeline | `timeline/` | `data/timeline.md` | none |
+| ActivityFeed | `activity-feed/` | `data/activity-feed.md` | none |
+| KeyValueDisplay | `key-value-display/` | `data/key-value-display.md` | none |
+| ChartContainer | `chart-container/` | `data/chart-container.md` | dashboard |
+| Card | `card/` | `layout/card.md` | panel pages |
+| Panel | `panel/` | `layout/panel.md` | none. The app shell is `PlatformPanel`, not this component |
+| PageHeader | `page-header/` | `layout/page-header.md` | panel pages through local `Head` |
+| ContentContainer | `content-container/` | `layout/content-container.md` | none |
+| SplitView | `split-view/` | `layout/split-view.md` | none |
+| ResizablePanels | `resizable-panels/` | `layout/resizable-panels.md` | none |
+| CollapsibleSection | `collapsible-section/` | `layout/collapsible-section.md` | none |
+| ResponsiveContainer | `responsive-container/` | `layout/responsive-container.md` | none |
+| AgentStatus | `agent-status/` | `agent/agent-status.md` | none |
+| AgentActivity | `agent-activity/` | `agent/agent-activity.md` | none |
+| AgentMessage | `agent-message/` | `agent/agent-message.md` | none |
+| AgentProposal | `agent-proposal/` | `agent/agent-proposal.md` | none |
+| ApprovalRequest | `approval-request/` | `agent/approval-request.md` | none |
+| ExecutionProgress | `execution-progress/` | `agent/execution-progress.md` | none |
+| ExecutionTimeline | `execution-timeline/` | `agent/execution-timeline.md` | none |
+| ExecutionResult | `execution-result/` | `agent/execution-result.md` | none |
+| ExecutionError | `execution-error/` | `agent/execution-error.md` | none |
+| ToolActivity | `tool-activity/` | `agent/tool-activity.md` | none |
+| HumanHandoff | `human-handoff/` | `agent/human-handoff.md` | none |
+| CancellationControl | `cancellation-control/` | `agent/cancellation-control.md` | none |
+| PageStatusIndicator | `page-status-indicator/` | `builder/page-status-indicator.md` | none. Builder has its own local component and does not import this package |
+
+Builder components under `apps/builder/src/` are local, not this package. Their check forbids paint in that app’s sources. They are not a second shared library.
+
+Section 25’s Proposed note that “the other Proposed rows still have no implementation” is stale against this table. The Proposed and Open labels themselves were not changed.

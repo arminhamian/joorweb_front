@@ -25,7 +25,8 @@ Source file: `packages/shared-ui/src/components/popover/Popover.tsx`.
 
 | Prop | Type | Required | Default | Behavior |
 | --- | --- | --- | --- | --- |
-| `label` | `string` | Required | none | Passed into the render. |
+| `label` | `ReactNode` | Required | none | Trigger content. A string is also the panel name. |
+| `accessibleName` | `string` | Optional | undefined | Panel name when `label` is not a string. It does not replace a string label. |
 | `children` | `ReactNode` | Required | none | Caller content rendered in this component. |
 | `className` | `string` | Optional | undefined | Optional page class. It does not change behavior. |
 | `classNames` | `PopoverClassNames` | Optional | undefined | Page classes for the named parts. It does not change behavior. |
@@ -38,7 +39,10 @@ export type PopoverClassNames = {
   panel?: string
 }
 export interface PopoverProps {
-  label: string
+  /** Trigger content. A string is also the panel name. */
+  label: ReactNode
+  /** Panel name when label is not a string. It does not replace a string label. */
+  accessibleName?: string
   children: ReactNode
   className?: string
   classNames?: PopoverClassNames

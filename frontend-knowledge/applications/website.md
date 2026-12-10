@@ -8,7 +8,7 @@ Sources: `apps/website/src/app/layout.tsx`, `apps/website/src/app/page.tsx`, `ap
 
 ## Scope
 
-`apps/website` is the Next.js Company Website. The only route in this app is the Persian RTL landing. `page.tsx` renders `LandingPage` and nothing else. There is no store login, no auth API, no Admin screen, no Builder, no Puck editor, and no Page Schema runtime. Copy, prices, and section order are hardcoded in `landing-document.ts` and the section components.
+`apps/website` is the Next.js Company Website. The root Vite app also renders a landing from `src/App.tsx`. They are two implementations. Which tree is deployed at `joorweb.com` was not re-checked on 9 Dec 2026. Unknown. The only route in this Next app is the Persian RTL landing. `page.tsx` renders `LandingPage` and nothing else. There is no store login, no auth API, no Admin screen, no Builder, no Puck editor, and no Page Schema runtime. Copy, prices, and section order are hardcoded in `landing-document.ts` and the section components.
 
 The page is one scroll document. `html` is `lang="fa"` and `dir="rtl"`. CSS uses physical `left` and `right`. There is no English copy and no LTR stylesheet.
 
