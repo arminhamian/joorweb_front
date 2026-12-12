@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge as SharedBadge, Breadcrumbs, Button, Card, ChartContainer, DataTable, Dialog, EmptyState, FormField, MetricCard, PageHeader, Pagination, SearchField, Select, Skeleton, TableToolbar, Tabs, TextInput, type SelectOption } from '@joorweb/shared-ui'
+import { Badge as SharedBadge, Breadcrumbs, Button, Card, ChartContainer, DataTable, Dialog, EmptyState, FormField, MetricCard, PageHeader, Pagination, SearchField, Select, Skeleton, Tabs, TextInput, type SelectOption } from '@joorweb/shared-ui'
 import { ColumnChart, LineChart } from './charts.tsx'
 import { ModuleAddDialog } from './moduleAddDialog.tsx'
 import { AttributeAddDialog } from './attributeAddDialog.tsx'
+import { MemberAddDialog } from './memberAddDialog.tsx'
 import { createDemoDb, type DemoDb } from './demoDb.ts'
 import { moduleName, storeName, userName, walletBalance } from './demoDb.ts'
 import {
@@ -31,6 +32,7 @@ import { ModulesApi } from '../api/modulesApi.ts'
 import type { ModuleCatalogGetResponse } from '../api/moduleCatalogGet.ts'
 import { StoresApi } from '../api/storesApi.ts'
 import { AttributesApi } from '../api/attributesApi.ts'
+import { ManagementApi } from '../api/managementApi.ts'
 import type { PlatformStoreListItem, PlatformStoreRecord, PlatformStoresGetResponse } from '../api/platformStoresGet.ts'
 import { currentStoredPanelSession } from '../panel-login/storedSession.ts'
 
@@ -99,16 +101,6 @@ function dailyRevenue(db: DemoDb, now: number, count: number): number[] {
   return Array.from({ length: count }, (_, index) => Math.max(0, Math.round(daily * (0.72 + 0.38 * Math.sin(index * 0.65) + 0.16 * Math.sin(index * 1.35)) * (0.88 + random() * 0.28))))
 }
 
-function Pager({ total, page, per, onPage }: { total: number; page: number; per: number; onPage: (page: number) => void }) {
-  const pages = Math.max(1, Math.ceil(total / per))
-  return (
-    <div className="pp-pager">
-      <span>{`نمایش ${fa(Math.min(total, (page - 1) * per + 1) || 0)} تا ${fa(Math.min(total, page * per))} از ${fa(total)} مورد`}</span>
-      <Pagination label="صفحه‌ها" page={page} pageCount={pages} onPageChange={onPage} formatPage={fa} classNames={{ list: 'pp-pages' }} />
-    </div>
-  )
-}
-
 export function PanelModulePage(props: PanelBodyProps & { moduleCode: MenuPageId }) {
   switch (props.moduleCode) {
     case 'dashboard':
@@ -117,7 +109,7 @@ export function PanelModulePage(props: PanelBodyProps & { moduleCode: MenuPageId
       return <StoresArea {...props} />
     case 'users':
       if (props.view.page === 'user') return <UserDetail {...props} id={props.view.id} />
-      return <Users {...props} />
+      return <Users onToast={props.onToast} />
     case 'accounting':
       return <Accounting {...props} />
     case 'modules':
@@ -812,70 +804,61 @@ function StoreDetailSkeleton() {
   )
 }
 
-function Users({ db, onOpen, onChange, onToast }: PanelBodyProps) {
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState('')
-  const [role, setRole] = useState('')
-  const [page, setPage] = useState(1)
-  const [creating, setCreating] = useState(false)
-  const filtered = db.users.filter((user) => {
-    const text = query.trim()
-    const matches = text === '' || user.name.includes(text) || user.mobile.includes(text) || user.email.includes(text) || user.company.includes(text)
-    return matches && (status === '' || user.status === status) && (role === '' || user.role === role)
+function Users({ onToast }: { onToast: PanelBodyProps['onToast'] }) {
+  const [client] = useState(catalogClient)
+  return <QueryClientProvider client={client}><UsersCatalog onToast={onToast} /></QueryClientProvider>
+}
+
+function UsersCatalog({ onToast }: { onToast: PanelBodyProps['onToast'] }) {
+  const [adding, setAdding] = useState(false)
+  const listClient = useQueryClient()
+  const [afterId, setAfterId] = useState<string | null>(null)
+  const [history, setHistory] = useState<(string | null)[]>([])
+  const query = useQuery({
+    queryKey: ['ManagementApi.membersGet', afterId],
+    enabled: currentStoredPanelSession() !== null,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const result = await ManagementApi.membersGet({ after_id: afterId, limit: 30 }, { signal })
+      if (!result.ok) throw new Error('members-request-failed')
+      return result.body.data
+    },
   })
-  const rows = filtered.slice((page - 1) * 10, page * 10)
-  return (
-    <div>
-      <Head title="کاربران" sub={`${fa(db.users.length)} کاربر پلتفرم`}>
-        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setCreating(true)}>+ افزودن کاربر</Button>
-      </Head>
-      {creating ? (
-        <UserRecordDialog
-          key="new-user"
-          db={db}
-          editingId={null}
-          onClose={() => setCreating(false)}
-          onSaved={onToast}
-          onChange={(next) => {
-            onChange(next)
-            setQuery('')
-            setStatus('')
-            setRole('')
-            setPage(Math.max(1, Math.ceil(next.users.length / 10)))
-          }}
-        />
-      ) : null}
-      <Card className="pp-card">
-        <TableToolbar
-          label="فیلتر کاربران"
-          classNames={{ filters: 'pp-filters' }}
-          filters={(
-            <>
-              <SearchField classNames={{ input: 'pp-input pp-wide' }} label="نام، موبایل، ایمیل یا شرکت" id="pp-users-search" placeholder="نام، موبایل، ایمیل یا شرکت…" value={query} onChange={(value) => { setQuery(value); setPage(1) }} />
-              <Select className="pp-input pp-mid" aria-label="وضعیت کاربر" value={status} onChange={(value) => { setStatus(value); setPage(1) }} options={choices('همهٔ وضعیت‌ها', [['active', 'فعال'], ['pending', 'در انتظار'], ['suspended', 'معلق']])} />
-              <Select className="pp-input pp-mid" aria-label="نقش کاربر" value={role} onChange={(value) => { setRole(value); setPage(1) }} options={choices('همهٔ نقش‌ها', Object.entries(roleLabel))} />
-            </>
-          )}
-        />
-        <div className="pp-table-wrap">
-          <DataTable
-            label="کاربران"
-            rows={rows.map((user) => ({ id: String(user.id), user }))}
-            onRowClick={(row) => onOpen({ page: 'user', id: row.user.id })}
-            columns={[
-              { id: 'name', header: 'کاربر', cell: (row) => <><b>{row.user.name}</b><div className="pp-faint" dir="ltr">{row.user.email}</div></> },
-              { id: 'mobile', header: 'موبایل', cell: (row) => <span className="pp-num">{fa(row.user.mobile)}</span> },
-              { id: 'role', header: 'نقش', cell: (row) => roleLabel[row.user.role] },
-              { id: 'city', header: 'شهر', cell: (row) => row.user.city },
-              { id: 'balance', header: 'موجودی', cell: (row) => <span className="pp-num">{toman(walletBalance(db, row.user.id))}</span> },
-              { id: 'status', header: 'وضعیت', cell: (row) => <Badge status={row.user.status} label={userStatusLabel[row.user.status]} /> },
-            ]}
-          />
-        </div>
-        <Pager total={filtered.length} page={page} per={10} onPage={setPage} />
-      </Card>
-    </div>
-  )
+  const items = query.data?.items ?? []
+  const pagination = query.data?.pagination
+  return <div className="pp-users">
+    <Head title="کاربران" sub="فهرست کاربران در محدودهٔ مجاز پنل">
+      <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setAdding(true)}>+ افزودن کاربر</Button>
+    </Head>
+    {adding ? <MemberAddDialog onClose={() => setAdding(false)} onCreated={(id) => {
+      setAdding(false)
+      onToast(`کاربر ثبت شد. شناسهٔ عضویت: ${id}`)
+      void listClient.invalidateQueries({ queryKey: ['ManagementApi.membersGet'] })
+    }} /> : null}
+    <Card className="pp-card pp-gap">
+      <div className="pp-pad"><b>فهرست کاربران</b><p className="pp-note">در حال حاضر API فقط ردیف‌های همکاران مدیریتی را برمی‌گرداند. قرارداد فهرست مشتریان هنوز ارائه نشده است.</p></div>
+      {query.isPending ? <p className="pp-pad pp-note">در حال دریافت همکاران...</p> : null}
+      {query.isError ? <div className="pp-pad pp-actions"><p className="pp-note">دریافت همکاران انجام نشد.</p><Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => { void query.refetch() }}>تلاش دوباره</Button></div> : null}
+      {query.isSuccess && items.length === 0 ? <EmptyState className="pp-empty" title="همکاری در این محدوده نیست" /> : null}
+      {items.length > 0 ? <div className="pp-table-wrap"><DataTable label="کاربران" rows={items} columns={[
+        { id: 'name', header: 'نام نمایشی', cell: (row) => row.display_name || '—' },
+        { id: 'username', header: 'نام کاربری', cell: (row) => <span dir="ltr">{row.username}</span> },
+        { id: 'role', header: 'نقش', cell: () => 'همکار' },
+        { id: 'id', header: 'شناسهٔ عضویت', cell: (row) => <span dir="ltr">{row.id}</span> },
+      ]} /></div> : null}
+      {query.isSuccess ? <div className="pp-attribute-pagination">
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" disabled={history.length === 0} onClick={() => {
+          setAfterId(history[history.length - 1] ?? null)
+          setHistory((previous) => previous.slice(0, -1))
+        }}>قبلی</Button>
+        <Button weight="secondary" type="button" className="pp-btn pp-btn-g" disabled={!pagination?.has_more || !pagination.next_after_id} onClick={() => {
+          if (!pagination?.next_after_id) return
+          setHistory((previous) => [...previous, afterId])
+          setAfterId(pagination.next_after_id)
+        }}>بعدی</Button>
+      </div> : null}
+    </Card>
+  </div>
 }
 
 function UserDetail({ db, id, onOpen, onChange, onToast }: PanelBodyProps & { id: number }) {

@@ -567,6 +567,7 @@
 .platform-panel .pp-attribute-add-dialog .pp-form { width: 100%; }
 .platform-panel .pp-attribute-add-dialog .pp-input { width: 100%; }
 .platform-panel .pp-attribute-add-dialog textarea.pp-input { min-height: 100px; resize: vertical; }
+.platform-panel .pp-member-add-dialog .pp-form, .platform-panel .pp-member-add-dialog .pp-input { width: 100%; }
 .platform-panel .pp-attribute-list { display: flex; flex-direction: column; padding: 8px; }
 .platform-panel .pp-attribute-list-items { display: flex; flex-direction: column; gap: 4px; max-height: 620px; overflow-y: auto; }
 .platform-panel .pp-attribute-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 13px; text-align: right; }
@@ -680,6 +681,7 @@
   justify-content: center;
   padding: 24px;
 }
+.platform-panel .pp-member-add-modal { z-index: 80; }
 .platform-panel .pp-modal-backdrop {
   position: absolute;
   inset: 0;
