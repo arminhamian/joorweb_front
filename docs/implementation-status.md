@@ -26,7 +26,7 @@
 | جزئیات کاربر | Partially Implemented | `UserDetail` | همان | `DemoDb` و شناسهٔ عددی مسیر | API نیست | API Required | همان |
 | حسابداری | Partially Implemented | `Accounting` | همان | `DemoDb` | رقم مالی نمونه است | API Required | رقم فقط از قرارداد تأییدشده |
 | تخصیص‌ها | Partially Implemented | `Assignments` | همان | `DemoDb` | `moduleGrant` و `moduleRevoke` کلاس و صفحه ندارند | API Required برای اتصال | نمونه به‌جای عضویت واقعی نماند |
-| اتریبیوت‌ها | Partially Implemented | `Attributes` | همان | `DemoDb` | operationهای ویژگی در فهرست هست و این صفحه آن‌ها را صدا نمی‌زند | قرارداد صفحه، بعد اتصال | بدون درخواست، موفقیت سرور نیاید |
+| اتریبیوت‌ها | Partially Implemented | `Attributes`، `AttributeAddDialog` و `AttributesApi` | همان | `platformAttributeDefinitionGet`، `attributeValueSchemasGet`، `platformAttributeDefinitionAdd` | فهرست و صفحه‌بندی و افزودن از پاسخ سرور است؛ ویرایش و تغییر وضعیت هنوز وصل نیست | قرارداد و اتصال عملیات باقیمانده | موفقیت افزودن فقط پس از ۲۰۱ |
 | اعلان‌ها | Partially Implemented | `Notifications` | همان | `DemoDb` | ذخیره نمی‌شود | API Required | Unknown تا قرارداد |
 | تنظیمات | Partially Implemented | `Settings` | همان | `DemoDb` | بازنشانی فقط نمونهٔ حافظه است | API Required | ذخیرهٔ واقعی بعد از قرارداد |
 | انتخاب کاتالوگ فروشگاه | Partially Implemented | `StoreCatalogSelectionsApi` | [../frontend-knowledge/api/platform-store-catalog-selection.md](../frontend-knowledge/api/platform-store-catalog-selection.md) | کلاس هست | هیچ صفحه‌ای صدا نمی‌زند | صفحه، اگر محصولش تأیید شود | Needs Review |

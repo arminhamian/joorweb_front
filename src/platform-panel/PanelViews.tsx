@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge as SharedBadge, Breadcrumbs, Button, Card, ChartContainer, DataTable, Dialog, EmptyState, FormField, MetricCard, PageHeader, Pagination, SearchField, Select, Skeleton, TableToolbar, Tabs, TextInput, type SelectOption } from '@joorweb/shared-ui'
 import { ColumnChart, LineChart } from './charts.tsx'
 import { ModuleAddDialog } from './moduleAddDialog.tsx'
+import { AttributeAddDialog } from './attributeAddDialog.tsx'
 import { createDemoDb, type DemoDb } from './demoDb.ts'
 import { moduleName, storeName, userName, walletBalance } from './demoDb.ts'
 import {
   assignmentStatusLabel,
-  attributeTypeLabel,
-  entityLabel,
   fa,
   invoiceStatusLabel,
   jd,
@@ -23,16 +22,15 @@ import {
   txSign,
   userStatusLabel,
 } from './format.ts'
-import { AttributeColorCode, AttributeColorDots, AttributeColorField, AttributeColorSwatch } from './AttributeColorControl.tsx'
-import { AssignmentRecordDialog, AttributeRecordDialog, SampleConfirm, UserRecordDialog, WalletMoveDialog, sampleSaved } from './recordForms.tsx'
+import { AssignmentRecordDialog, SampleConfirm, UserRecordDialog, WalletMoveDialog, sampleSaved } from './recordForms.tsx'
 import { StoreCreateDialog } from './storeCreateDialog.tsx'
-import { attributeColorDefault, attributeValueName, nextAttributeValueId, storedAttributeColor } from './attributeColor.ts'
 import { panelPaths } from './panelPaths.ts'
 import type { MenuPageId, PanelTarget } from './sourcePages.ts'
 import { usePanelViewerName } from './panelViewer.ts'
 import { ModulesApi } from '../api/modulesApi.ts'
 import type { ModuleCatalogGetResponse } from '../api/moduleCatalogGet.ts'
 import { StoresApi } from '../api/storesApi.ts'
+import { AttributesApi } from '../api/attributesApi.ts'
 import type { PlatformStoreListItem, PlatformStoreRecord, PlatformStoresGetResponse } from '../api/platformStoresGet.ts'
 import { currentStoredPanelSession } from '../panel-login/storedSession.ts'
 
@@ -127,7 +125,7 @@ export function PanelModulePage(props: PanelBodyProps & { moduleCode: MenuPageId
     case 'assignments':
       return <Assignments {...props} />
     case 'attributes':
-      return <Attributes {...props} />
+      return <Attributes onToast={props.onToast} />
     case 'notifications':
       return <Notifications {...props} />
     case 'settings':
@@ -1355,141 +1353,159 @@ function Assignments({ db, onOpen, onChange, onToast }: PanelBodyProps) {
   )
 }
 
-function Attributes({ db, onChange, onToast }: PanelBodyProps) {
-  const [selected, setSelected] = useState(db.attributes[0]?.id ?? 0)
-  const [valueName, setValueName] = useState('')
-  const [color, setColor] = useState(attributeColorDefault)
-  const [creating, setCreating] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [removing, setRemoving] = useState(false)
-  const nameRef = useRef<HTMLInputElement>(null)
-  const attribute = db.attributes.find((item) => item.id === selected) ?? db.attributes[0]
-  function choose(id: number) {
-    setSelected(id)
-    setValueName('')
-    setColor(attributeColorDefault)
-  }
+function Attributes({ onToast }: { onToast: PanelBodyProps['onToast'] }) {
+  const [afterId, setAfterId] = useState<string | null>(null)
+  const [history, setHistory] = useState<(string | null)[]>([])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [client] = useState(catalogClient)
   return (
-    <div>
+    <QueryClientProvider client={client}>
+      <AttributesCatalog
+        onToast={onToast}
+        afterId={afterId}
+        history={history}
+        selectedId={selectedId}
+        onSelectedId={setSelectedId}
+        onNext={(next) => {
+          setHistory((previous) => [...previous, afterId])
+          setAfterId(next)
+          setSelectedId(null)
+        }}
+        onPrevious={() => {
+          setAfterId(history[history.length - 1] ?? null)
+          setHistory((previous) => previous.slice(0, -1))
+          setSelectedId(null)
+        }}
+      />
+    </QueryClientProvider>
+  )
+}
+
+function schemaObject(value: unknown): Record<string, unknown> | null {
+  if (typeof value === 'string') {
+    try { return schemaObject(JSON.parse(value)) } catch { return null }
+  }
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown> : null
+}
+
+function schemaValue(value: unknown): string {
+  return typeof value === 'string' ? value : JSON.stringify(value) ?? '—'
+}
+
+const attributeUnitLabels: Record<string, string> = { hour: 'ساعت', day: 'روز', month: 'ماه', year: 'سال' }
+
+function AttributeSchemaView({ value }: { value: unknown }) {
+  const schema = schemaObject(value)
+  const properties = schemaObject(schema?.properties)
+  const required = Array.isArray(schema?.required) ? schema.required : []
+  const fields = properties ? Object.entries(properties) : schema ? [['مقدار', schema] as const] : []
+  return (
+    <div className="pp-attribute-schema">
+      <h3>ساختار مقدار</h3>
+      {fields.length > 0 ? <div className="pp-attribute-fields">
+        {fields.map(([name, raw]) => {
+          const field = schemaObject(raw)
+          const options = Array.isArray(field?.enum) ? field.enum : null
+          return <div className="pp-attribute-field" key={name}>
+            <div className="pp-attribute-field-head"><b>{name === 'unit' ? 'واحد' : name === 'value' ? 'مقدار' : name}</b><span dir="ltr">{name}</span>{required.includes(name) ? <span>الزامی</span> : null}</div>
+            {options ? <div className="pp-attribute-options">{options.map((option, index) => <span className="pp-attribute-option" key={index}><small>{fa(index + 1)}</small><span dir="auto">{name === 'unit' && typeof option === 'string' && attributeUnitLabels[option] ? `${attributeUnitLabels[option]} (${option})` : schemaValue(option)}</span></span>)}</div> : null}
+            {!options ? <p className="pp-note">{typeof field?.type === 'string' ? `نوع: ${field.type}` : 'مقدار آزاد'}{typeof field?.minLength === 'number' ? ` · حداقل ${fa(field.minLength)} نویسه` : ''}{typeof field?.minimum === 'number' ? ` · حداقل ${fa(field.minimum)}` : ''}{typeof field?.maximum === 'number' ? ` · حداکثر ${fa(field.maximum)}` : ''}</p> : null}
+          </div>
+        })}
+      </div> : <p className="pp-note">قالب مشخصی برای مقدار ثبت نشده است.</p>}
+      <details className="pp-attribute-raw"><summary>نمایش قالب فنی</summary><pre dir="ltr">{typeof value === 'string' ? value : JSON.stringify(value, null, 2) ?? '—'}</pre></details>
+    </div>
+  )
+}
+
+function AttributesCatalog({
+  afterId, history, selectedId, onSelectedId, onNext, onPrevious, onToast,
+}: {
+  afterId: string | null
+  history: (string | null)[]
+  selectedId: string | null
+  onSelectedId: (id: string) => void
+  onNext: (id: string) => void
+  onPrevious: () => void
+  onToast: PanelBodyProps['onToast']
+}) {
+  const [notice, setNotice] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const listClient = useQueryClient()
+  const query = useQuery({
+    queryKey: ['AttributesApi.get', afterId],
+    enabled: currentStoredPanelSession() !== null,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const result = await AttributesApi.get({ after_id: afterId, limit: 50 }, { signal })
+      if (!result.ok) throw new Error('attributes-request-failed')
+      return result.body.data
+    },
+  })
+  const items = query.data?.items ?? []
+  const selected = items.find((item) => item.id === selectedId) ?? items[0] ?? null
+  const pagination = query.data?.pagination
+  return (
+    <div className="pp-attributes">
       <Head title="مدیریت اتریبیوت‌ها" sub="تعریف ویژگی‌های قابل اعمال روی فروشگاه، کاربر، ماژول یا کالا">
-        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setCreating(true)}>+ اتریبیوت جدید</Button>
+        <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={() => setAdding(true)}>+ اتریبیوت جدید</Button>
       </Head>
-      {creating ? (
-        <AttributeRecordDialog
-          key="new-attribute"
-          db={db}
-          editingId={null}
-          onClose={() => setCreating(false)}
-          onSaved={onToast}
-          onChange={(next) => {
-            onChange(next)
-            const created = next.attributes.find((item) => !db.attributes.some((old) => old.id === item.id))
-            if (created) setSelected(created.id)
-          }}
-        />
-      ) : null}
-      <div className="pp-grid pp-split-3">
-        <Card className="pp-card pp-pad pp-stack">
-          {db.attributes.map((item) => (
-            <Button key={item.id} weight="tertiary" type="button" className="pp-rowline" onClick={() => choose(item.id)}>
-              <span className="pp-attr-name">
-                <b>{item.name}</b>
-                <span className="pp-faint">{attributeTypeLabel[item.type]} · {entityLabel[item.entity]}</span>
-              </span>
-              {item.type === 'color' ? <AttributeColorDots values={item.values} /> : null}
-            </Button>
-          ))}
-        </Card>
-        {attribute ? (
-          <Card className="pp-card pp-pad">
-            <div className="pp-actions">
-              <b>{attribute.name}</b>
-              <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setEditing(true)}>ویرایش</Button>
-              <Button weight="secondary" intent="destructive" type="button" className="pp-btn pp-btn-d" onClick={() => setRemoving(true)}>حذف</Button>
+      <div className="pp-attributes-layout">
+        <Card className="pp-card pp-pad pp-attribute-detail">
+          {query.isPending ? <p className="pp-note">در حال دریافت اتریبیوت‌ها...</p> : null}
+          {query.isError ? (
+            <div className="pp-actions"><p className="pp-note">دریافت اتریبیوت‌ها انجام نشد.</p>
+              <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => { void query.refetch() }}>تلاش دوباره</Button>
             </div>
-            {editing ? (
-              <AttributeRecordDialog
-                key={attribute.id}
-                db={db}
-                editingId={attribute.id}
-                onClose={() => setEditing(false)}
-                onChange={onChange}
-                onSaved={onToast}
-              />
-            ) : null}
-            {removing ? (
-              <SampleConfirm
-                title="اتریبیوت حذف شود؟"
-                confirmLabel="حذف از نمونه"
-                onDismiss={() => setRemoving(false)}
-                onConfirm={() => {
-                  const next = db.attributes.filter((item) => item.id !== attribute.id)
-                  onChange({ ...db, attributes: next })
-                  setSelected(next[0]?.id ?? 0)
-                  setEditing(false)
-                  setRemoving(false)
-                  onToast(sampleSaved)
-                }}
-              />
-            ) : null}
-            <p className="pp-note">نوع: {attributeTypeLabel[attribute.type]} · موجودیت: {entityLabel[attribute.entity]} · نامک: <span dir="ltr">{attribute.slug}</span> · {attribute.required ? 'الزامی' : 'اختیاری'}</p>
-            {attribute.type === 'select' || attribute.type === 'color' ? (
-              <form className="pp-color-row" onSubmit={(event) => {
-                event.preventDefault()
-                const name = attributeValueName(valueName)
-                if (name === null || !attribute) return
-                const stored = storedAttributeColor(attribute.type, color)
-                onChange({
-                  ...db,
-                  attributes: db.attributes.map((item) => item.id === attribute.id ? {
-                    ...item,
-                    values: [...item.values, {
-                      id: nextAttributeValueId(item.values.map((value) => value.id)),
-                      name,
-                      ...(stored === undefined ? {} : { color: stored }),
-                    }],
-                  } : item),
-                })
-                setValueName('')
-                setColor(attributeColorDefault)
-                nameRef.current?.focus()
-                onToast('مقدار افزوده شد')
-              }}>
-                <FormField
-                  label="مقدار جدید"
-                  className="pp-color-name-field"
-                  classNames={{ label: 'pp-label' }}
-                  control={(
-                    <TextInput
-                      ref={nameRef}
-                      id="pp-attribute-value"
-                      className="pp-input"
-                      placeholder={attribute.type === 'color' ? 'مثلاً: آبی نفتی' : 'مقدار'}
-                      value={valueName}
-                      onChange={setValueName}
-                    />
-                  )}
-                />
-                {attribute.type === 'color' ? (
-                  <AttributeColorField id="pp-attribute-color" value={color} onChange={setColor} />
-                ) : null}
-                <Button weight="primary" type="button" className="pp-btn pp-btn-p" onClick={(event) => event.currentTarget.form?.requestSubmit()}>+ افزودن</Button>
-              </form>
-            ) : <p className="pp-note">{attribute.type === 'text' ? 'این اتریبیوت متن آزاد می‌پذیرد و فهرست مقدار ندارد.' : 'این اتریبیوت عددی است و فهرست مقدار ندارد.'}</p>}
-            <div className="pp-stack pp-gap">
-              {attribute.values.map((value) => attribute.type === 'color' ? (
-                <div key={value.id} className="pp-color-value">
-                  {value.color ? <AttributeColorSwatch color={value.color} /> : null}
-                  <span className="pp-color-name">{value.name}</span>
-                  {value.color ? <AttributeColorCode color={value.color} /> : null}
+          ) : null}
+          {query.isSuccess && !selected ? <EmptyState className="pp-empty-inline" title="اتریبیوتی نیست" /> : null}
+          {selected ? (
+            <>
+              <div className="pp-attribute-detail-head">
+                <div><h2>{selected.persian_name || selected.title}</h2>
+                  <p className="pp-note">نوع: {selected.type} · وضعیت: {selected.isDeactive ? 'غیرفعال' : 'فعال'} · شناسه: <span dir="ltr">{selected.id}</span></p>
                 </div>
-              ) : (
-                <div key={value.id} className="pp-rowline"><span>{value.name}</span></div>
-              ))}
-            </div>
-          </Card>
-        ) : null}
+                <div className="pp-actions">
+                  <Button weight="secondary" type="button" className="pp-btn pp-btn-g" onClick={() => setNotice('ویرایش اتریبیوت هنوز به API متصل نشده است.')}>ویرایش</Button>
+                  <Button weight="secondary" type="button" className="pp-btn pp-btn-d" onClick={() => setNotice('حذف اتریبیوت در قرارداد فعلی این صفحه پیاده‌سازی نشده است.')}>حذف</Button>
+                </div>
+              </div>
+              <div className="pp-attribute-info">
+                <h3>تعریف اتریبیوت</h3>
+                <p>{selected.definition_meaning || 'توضیحی برای این اتریبیوت ثبت نشده است.'}</p>
+                <div className="pp-attribute-facts">
+                  <div><span>عنوان</span><strong dir="ltr">{selected.title}</strong></div>
+                  <div><span>نوع مقدار</span><strong dir="ltr">{selected.type}</strong></div>
+                  <div><span>شناسهٔ قالب</span><strong dir="ltr">{selected.schema_id}</strong></div>
+                  <div><span>منبع</span><strong>{selected.is_system ? 'سیستمی' : 'غیرسیستمی'}</strong></div>
+                </div>
+              </div>
+              <AttributeSchemaView value={selected.value_schema} />
+            </>
+          ) : null}
+        </Card>
+        <Card className="pp-card pp-attribute-list">
+          <div className="pp-attribute-list-items">
+            {items.map((item) => (
+              <Button key={item.id} weight="tertiary" type="button" className={`pp-attribute-item${selected?.id === item.id ? ' is-selected' : ''}`} onClick={() => onSelectedId(item.id)}>
+                <span className="pp-attribute-icon">{item.type === 'color' ? '🎨' : item.type === 'number' ? '#' : item.type === 'text' ? 'Aa' : '☰'}</span>
+                <span className="pp-attr-name"><b>{item.persian_name || item.title}</b><span className="pp-faint">{item.title} · {item.type} · {item.isDeactive ? 'غیرفعال' : 'فعال'}</span></span>
+              </Button>
+            ))}
+          </div>
+          {query.isSuccess ? <div className="pp-attribute-pagination">
+            <Button weight="secondary" type="button" className="pp-btn pp-btn-g" disabled={history.length === 0} onClick={onPrevious}>قبلی</Button>
+            <Button weight="secondary" type="button" className="pp-btn pp-btn-g" disabled={!pagination?.has_more || !pagination.next_after_id} onClick={() => { if (pagination?.next_after_id) onNext(pagination.next_after_id) }}>بعدی</Button>
+          </div> : null}
+        </Card>
       </div>
+      {adding ? <AttributeAddDialog onClose={() => setAdding(false)} onCreated={(id) => {
+        setAdding(false)
+        onToast(`اتریبیوت ثبت شد. شناسه: ${id}`)
+        void listClient.invalidateQueries({ queryKey: ['AttributesApi.get'] })
+      }} /> : null}
+      {notice ? <div className="pp-modal"><button type="button" className="pp-modal-backdrop" aria-label="بستن" onClick={() => setNotice(null)} /><Dialog open title="نیاز به اتصال API" onDismiss={() => setNotice(null)} className="pp-dialog" classNames={{ title: 'pp-dialog-title', body: 'pp-dialog-body' }}><p>{notice}</p></Dialog></div> : null}
     </div>
   )
 }
