@@ -2,11 +2,17 @@
 
 **وضعیت سند: Needs Review.** This label is not an approval. No secret, host key, or token belongs here.
 
-## Panel publish on 12 Dec 2026
+## Panel publish on 12 Dec 2026 — users
+
+Root Vite panel commit `1d386b4` was pushed to `joorweb_front/master` and its local `pnpm build` output was published to `/var/www/panel` on `joorweb.com`. The 21-file release was transferred to `/opt/joorweb/panel-release-1d386b4`; the main HTML, JavaScript, and CSS hashes matched the local build before replacement. The previous panel is preserved at `/opt/joorweb/panel-backup-20261212-1d386b4` and `/opt/joorweb/panel-previous-20261212-1d386b4`.
+
+Published assets: `/assets/index-DLeviwQN.js` and `/assets/index-CR21SzPj.css`. After replacement, server-side HTTPS requests to `/dashboard` and both assets returned HTTP 200, and the published files' hashes matched the local build. Authenticated registration was not submitted during this publish. The company website was not changed.
+
+## Previous panel publish on 12 Dec 2026
 
 The root Vite panel built from commit `5b0a22e` and was published to `/var/www/panel` on `joorweb.com`. The previous panel directory is preserved at `/opt/joorweb/panel-backup-20261212-5b0a22e`. The release contains `/assets/index-CFwttDx9.js` and `/assets/index-C-ORWWID.css`. After the replacement, public HEAD requests to `https://panel.joorweb.com/dashboard` and the JavaScript asset both returned HTTP 200. Login and authenticated flows were not submitted during this publish. The company website under `/var/www/website` was not changed.
 
-Server facts in this file are the record of the 8 Dec 2026 panel publish. This audit did not SSH and did not re-check the server on 9 Dec 2026. Where a path or file name is a server path, it is labeled as that record.
+The older server facts below record the 8 Dec 2026 panel publish and 9 Dec audit. They are historical notes, not the current release described above.
 
 ## Two sites
 

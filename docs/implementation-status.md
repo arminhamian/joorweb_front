@@ -41,6 +41,6 @@
 | Shared UI | Implemented | `packages/shared-ui` | [../frontend-knowledge/design-system/components.md](../frontend-knowledge/design-system/components.md) | `design-tokens` | خیلی از کامپوننت‌ها در صفحه import نشده‌اند. رنگ معنایی خالی است | مصرف‌کننده استایل را در صفحه بگذارد | کامپوننت موازی ساخته نشود |
 | توکن طراحی | Needs Review | `packages/design-tokens` | README همان بسته | — | `semanticTokens` خالی است | نگاشت تأییدشده | تا نگاشت، رنگ از روی id معنایی ساخته نشود |
 | آزمون ریشه | Needs Review | `checks/` | [development-guide.md](development-guide.md) | `node:test` | اسکریپت `test` در ریشه نیست. فرمان اجرا Unknown | ثبت فرمان واقعی | فرمان حدسی به سند اضافه نشود |
-| انتشار پنل | Needs Review | `dist/` محلی | [deployment.md](deployment.md) | build ریشه | رکورد ۸ دسامبر. در ۹ دسامبر سرور دوباره دیده نشد | بازبینی سرور فقط با اجازه | `master` به‌تنهایی این پنل نیست |
+| انتشار پنل | Needs Review | `dist/` ریشه | [deployment.md](deployment.md) | build ریشه | ۱۲ دسامبر: commit `1d386b4` روی `master` منتشر شد؛ داشبورد و فایل‌های JS/CSS پاسخ ۲۰۰ دادند | آزمون ورود و ثبت واقعی | سایت شرکت در انتشار پنل تغییر نکند |
 
 ردیف Deprecated در این درخت برای این قابلیت‌ها دیده نشد.
